@@ -1,0 +1,27 @@
+# O Supabase gratuito pausa depois de uns 7 dias sem uso. Esta consulta diária
+# mantém o projeto ativo. Usa só a chave anônima, que já é pública no APK; o RLS
+# devolve lista vazia.
+#
+# Limite do GitHub: em repositório público, o agendamento é desligado depois de
+# 60 dias sem commits (o GitHub avisa por e-mail e dá pra religar em Actions).
+name: Supabase ativo
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar o banco
+        run: |
+          url=$(jq -r '.build.preview.env.EXPO_PUBLIC_SUPABASE_URL' apps/mobile/eas.json)
+          chave=$(jq -r '.build.preview.env.EXPO_PUBLIC_SUPABASE_ANON_KEY' apps/mobile/eas.json)
+          curl --fail --silent --show-error --retry 3 --max-time 30             -H "apikey: $chave" -H "Authorization: Bearer $chave"             "$url/rest/v1/set_logs?select=id&limit=1"

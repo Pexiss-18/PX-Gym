@@ -137,8 +137,8 @@ export default function ProgressoScreen() {
             Sua curva começa na primeira avaliação
           </Text>
           <Text className="mt-1 px-6 text-center font-sans text-sm text-fog">
-            Envie o PDF da avaliação corporal no Px GYM web. Com duas ou mais,
-            a tendência aparece aqui.
+            Registre sua avaliação corporal em Avaliações. Com duas ou mais, a
+            tendência aparece aqui.
           </Text>
         </GlassCard>
       ) : (

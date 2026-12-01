@@ -8,6 +8,7 @@ export default function LoginRoute() {
     <LoginScreen
       contasDemo={CONTAS_DEMO}
       onCriarConta={() => router.push("/cadastro")}
+      onEsqueciSenha={() => router.push("/recuperar")}
       onAcessoPersonal={() => router.push("/token")}
     />
   );

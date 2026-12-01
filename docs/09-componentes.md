@@ -31,12 +31,12 @@ flowchart TB
     end
 
     subgraph MobileAdapters["Adapters do mobile (apps/mobile/src/db, adapters, lib)"]
-        DrizzleRepos["DrizzleSetLogRepository, DrizzleProgressPhotoRepository, DrizzleWorkoutPlanCache"]
+        DrizzleRepos["DrizzleSetLogRepository, DrizzleProgressPhotoRepository, DrizzleWorkoutPlanCache, DrizzleNutritionPlanCache"]
         NativeGw["LocationGatewayExpo, CameraGatewayExpo, SessionStorageSecureStore, NearbyGymsCacheAsyncStorage"]
         NetImpl["netInfoConnectivity, systemClock, cryptoIds"]
         PhotoCloud["R2ProgressPhotoCloud, persistCapture"]
         GymFinders["FirstAvailableGymFinder: OverpassGymFinder, NominatimGymFinder"]
-        Memoria["Repositórios em memória e gateways simulados (relatório do ciclo)"]
+        Memoria["Repositórios em memória e gateways simulados (modo mock)"]
     end
 
     subgraph DbAdapters["@px/db · adapters Supabase (packages/db)"]
@@ -157,6 +157,6 @@ O desenho do servidor repete o do app em pequeno. `ProvedorIA` é o port da IA: 
 
 ## Detalhes por plataforma e por modo
 
-- **Mapa**: `gym-map.tsx` (iOS, Apple Maps via `react-native-maps`, sem chave) e `gym-map.android.tsx` (MapLibre + tiles raster do OSM, carregado sob demanda para não derrubar o Expo Go). O Metro escolhe pela extensão, sem nenhum `if (Platform.OS)` na tela.
+- **Mapa**: `gym-map.tsx` (iOS, Apple Maps via `react-native-maps`, sem chave) e `gym-map.android.tsx` (MapLibre + tiles vetoriais do OpenFreeMap, com estilo próprio só de ruas e nomes, carregado sob demanda para não derrubar o Expo Go). O Metro escolhe pela extensão, sem nenhum `if (Platform.OS)` na tela.
 - **Modo mock** (`EXPO_PUBLIC_MODO_MOCK=1`, em `lib/modo.ts`): o SQLite e o cliente Supabase viram `desligadoNoMock` (um `Proxy` que lança ao uso), as migrations e o `useWorkoutSync` não rodam, o login é por `AuthGatewayStub` com contas de demonstração, e o GPS e as fotos são simulados. Na navegação ficam só Relatórios e Fotos; o resto sai pelo `Drawer.Protected`. O padrão é o modo real.
 - **Web (`apps/web`)**: fala com o mesmo projeto Supabase, mas **não** importa nenhum pacote `@px/*` (tem cliente, tipos e regras próprios) e ainda usa o pipeline antigo de PDF → Claude, que depende de chave paga. Ver [lacunas](10-implementacao.md#lacunas-e-próximos-passos).

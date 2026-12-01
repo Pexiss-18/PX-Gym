@@ -10,9 +10,9 @@ import { Field } from "@/components/field";
 import { WeeklyMenu } from "@/components/weekly-menu";
 import { PillButton } from "@/components/pill-button";
 import { GeneratingCard, GenerationErrorMessage } from "@/components/generation-feedback";
+import { AiNotice } from "@/components/ai-notice";
 import { NewAssessmentCard } from "@/components/new-assessment-card";
-import { useLatestPlan } from "@/lib/remote";
-import { useDietGeneration } from "@/lib/use-diet-plan";
+import { useDietGeneration, useLatestPlan } from "@/lib/use-diet-plan";
 
 function Gerando() {
   return (
@@ -151,6 +151,7 @@ export default function NutricaoScreen() {
                 <PillButton onPress={() => void dieta.generate()}>Gerar minha dieta</PillButton>
               )}
               {dieta.error ? <GenerationErrorMessage error={dieta.error} /> : null}
+              <AiNotice part="dieta" className="mt-4" />
             </View>
           </GlassCard>
         )
@@ -302,6 +303,7 @@ export default function NutricaoScreen() {
             {dieta.error && !dieta.busy && !pelaAvaliacao ? (
               <GenerationErrorMessage error={dieta.error} />
             ) : null}
+            <AiNotice part="dieta" />
           </View>
         </View>
       )}

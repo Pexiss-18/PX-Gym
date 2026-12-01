@@ -3,6 +3,8 @@ import {
   type NutritionGenerationOutcome,
   type PlanDay,
   type PlanGenerationGateway,
+  type PlanGenerationLog,
+  type PlanGenerationRecord,
   type PlanGenerationRequest,
   type TrainingProfile,
   type TrainingProfileRepository,
@@ -165,5 +167,23 @@ export class SupabasePlanGenerationGateway implements PlanGenerationGateway {
     if (lerErro) throw lerErro;
     if (!row) throw new Error("A dieta foi gerada, mas não deu pra carregá-la.");
     return { status: "done", plan: toNutritionPlan(row as NutritionPlanRow) };
+  }
+}
+
+/** Pedidos de geração da pessoa (plan_generations; o RLS só deixa ler os dela). */
+export class SupabasePlanGenerationLog implements PlanGenerationLog {
+  constructor(private readonly client: PxSupabaseClient) {}
+
+  async recent(userId: string): Promise<PlanGenerationRecord[]> {
+    const { data, error } = await this.client
+      .from("plan_generations")
+      .select("id, part, status")
+      .eq("user_id", userId)
+      .in("part", ["workout", "nutrition"])
+      .neq("status", "error")
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) throw error;
+    return (data ?? []) as PlanGenerationRecord[];
   }
 }

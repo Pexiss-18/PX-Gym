@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { CameraView } from "expo-camera";
 import type { PermissaoCamera } from "@px/core";
@@ -25,6 +25,7 @@ export default function CameraScreen() {
   const insets = useSafeAreaInsets();
   const { width: larguraTela } = useWindowDimensions();
   const cameraRef = useRef<CameraView>(null);
+  // eslint-disable-next-line react-hooks/refs, react-hooks/preserve-manual-memoization -- o gateway só lê a ref no disparo
   const camera = useMemo(() => new CameraGatewayExpo(() => cameraRef.current), []);
   const [permissao, setPermissao] = useState<PermissaoCamera | null>(null);
 
@@ -85,6 +86,8 @@ export default function CameraScreen() {
         askLocation: true,
       });
       router.back();
+    } catch {
+      Alert.alert("Não deu pra salvar a foto", "Tente tirar de novo.");
     } finally {
       setSaving(false);
     }

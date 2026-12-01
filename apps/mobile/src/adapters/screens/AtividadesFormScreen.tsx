@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { LocationGateway, NovaAtividade } from "@px/core";
 import { colors, spacing } from "@px/tokens";
 import { useAtividades } from "../hooks/useAtividades";
+import { CampoDataTexto, type PropsCampoData } from "./CampoData";
 import { dataBr, hojeIso, horas as fmtHoras, lerHoras } from "./formato";
 import { Aviso, Botao, Campo, Cartao, Linha, Tela, TituloSecao, styles as ui } from "./ui";
 
@@ -18,11 +19,13 @@ export function AtividadesFormScreen({
   localizacao,
   onVoltar,
   hoje = hojeIso(),
+  CampoData = CampoDataTexto,
 }: {
   cicloId: string;
   localizacao: LocationGateway;
   onVoltar: () => void;
   hoje?: string;
+  CampoData?: ComponentType<PropsCampoData>;
 }) {
   const { estado, erro, registrar, resetar } = useAtividades(cicloId);
   const [data, setData] = useState(hoje);
@@ -77,7 +80,7 @@ export function AtividadesFormScreen({
   return (
     <Tela titulo="Registrar treinos" subtitulo="Monte a lista e salve de uma vez." onVoltar={onVoltar}>
       <Cartao>
-        <Campo rotulo="Data (AAAA-MM-DD)" value={data} onChangeText={setData} autoCapitalize="none" />
+        <CampoData rotulo="Data" valor={data} onMudar={setData} />
         <Campo
           rotulo="O que você treinou"
           value={descricao}

@@ -2,6 +2,7 @@ import { BusinessRuleError, type TrainingProfile } from "@px/core";
 import type { PxSupabaseClient } from "../client";
 import {
   SupabasePlanGenerationGateway,
+  SupabasePlanGenerationLog,
   SupabaseTrainingProfileRepository,
   SupabaseWorkoutPlanRepository,
 } from "../repositories/training-plans";
@@ -208,5 +209,35 @@ describe("SupabasePlanGenerationGateway", () => {
 
     await expect(pedido).rejects.not.toBeInstanceOf(BusinessRuleError);
     await expect(pedido).rejects.toThrow("Não foi possível gerar o plano agora.");
+  });
+});
+
+describe("SupabasePlanGenerationLog", () => {
+  function clientDaFila(resposta: { data: unknown; error: unknown }) {
+    const filtros: unknown[][] = [];
+    const chain: Record<string, unknown> = {};
+    for (const op of ["select", "eq", "in", "neq", "order"]) {
+      chain[op] = (...args: unknown[]) => {
+        filtros.push([op, ...args]);
+        return chain;
+      };
+    }
+    chain.limit = async () => resposta;
+    return { client: { from: () => chain } as unknown as PxSupabaseClient, filtros };
+  }
+
+  it("lê só os pedidos da pessoa, sem erro, do mais novo pro mais antigo", async () => {
+    const linhas = [{ id: "g-1", part: "workout", status: "queued" }];
+    const { client, filtros } = clientDaFila({ data: linhas, error: null });
+
+    expect(await new SupabasePlanGenerationLog(client).recent("u1")).toEqual(linhas);
+    expect(filtros).toContainEqual(["eq", "user_id", "u1"]);
+    expect(filtros).toContainEqual(["neq", "status", "error"]);
+    expect(filtros).toContainEqual(["order", "created_at", { ascending: false }]);
+  });
+
+  it("erro do banco sobe", async () => {
+    const { client } = clientDaFila({ data: null, error: new Error("fora do ar") });
+    await expect(new SupabasePlanGenerationLog(client).recent("u1")).rejects.toThrow("fora do ar");
   });
 });

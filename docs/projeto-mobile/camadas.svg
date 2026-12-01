@@ -17,7 +17,7 @@
         <text x="350" y="76" text-anchor="middle" font-size="10" fill="oklch(0.45 0.012 264)">entidades e regras</text>
         <text x="350" y="92" text-anchor="middle" font-size="10" fill="oklch(0.45 0.012 264)">casos de uso</text>
         <text x="350" y="108" text-anchor="middle" font-size="10" fill="oklch(0.45 0.012 264)">ports (interfaces)</text>
-        <text x="350" y="132" text-anchor="middle" font-size="9.5" font-weight="500" fill="oklch(0.46 0.135 132)">383 testes</text>
+        <text x="350" y="132" text-anchor="middle" font-size="9.5" font-weight="500" fill="oklch(0.46 0.135 132)">453 testes</text>
 
         <rect x="524" y="30" width="176" height="120" rx="10" fill="oklch(0.988 0.002 264)" stroke="oklch(0.78 0.008 264)" stroke-width="1.2"/>
         <text x="612" y="54" text-anchor="middle" font-size="12" font-weight="600">Infraestrutura</text>

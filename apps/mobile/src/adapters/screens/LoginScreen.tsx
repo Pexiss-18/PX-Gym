@@ -14,10 +14,12 @@ export type ContaDemo = { rotulo: string; email: string; senha: string };
 export function LoginScreen({
   onCriarConta,
   onAcessoPersonal,
+  onEsqueciSenha,
   contasDemo = [],
 }: {
   onCriarConta: () => void;
   onAcessoPersonal: () => void;
+  onEsqueciSenha: () => void;
   contasDemo?: ContaDemo[];
 }) {
   const { entrar } = useAuth();
@@ -76,6 +78,9 @@ export function LoginScreen({
       ) : null}
 
       <View style={styles.links}>
+        <Pressable onPress={onEsqueciSenha} accessibilityRole="link">
+          <Text style={styles.link}>Esqueci a senha</Text>
+        </Pressable>
         <Pressable onPress={onCriarConta} accessibilityRole="link">
           <Text style={styles.link}>Criar conta</Text>
         </Pressable>

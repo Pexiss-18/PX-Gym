@@ -44,6 +44,8 @@ export interface SetLogRepository {
   /** Registros ainda não enviados ao backend. */
   pending(): Promise<SetLog[]>;
   markSynced(ids: string[]): Promise<void>;
+  /** O servidor recusou o registro: continua pending, com o motivo guardado. */
+  markRejected(id: string, reason: string): Promise<void>;
   /** Vira tombstone: série desmarcada que ainda precisa ser removida do backend. */
   markDeleted(ids: string[]): Promise<void>;
   /** Ids dos tombstones aguardando remoção remota. */
@@ -199,6 +201,11 @@ export type AuthFailure =
   | "invalid-credentials"
   | "email-not-confirmed"
   | "email-taken"
+  /** O provedor não aceita cadastro: só o administrador cria contas. */
+  | "signup-disabled"
+  | "same-password"
+  /** Código de recuperação errado ou vencido. */
+  | "invalid-code"
   | "weak-password"
   | "rate-limited"
   | "network"
@@ -212,11 +219,23 @@ export type SignUpOutcome =
   | { ok: true; needsConfirmation: boolean }
   | { ok: false; reason: AuthFailure };
 
+export type ChangePasswordOutcome = { ok: true } | { ok: false; reason: AuthFailure };
+
+export type AuthStepOutcome = { ok: true } | { ok: false; reason: AuthFailure };
+
 /** Gateway do provedor de identidade (Supabase Auth no packages/db). */
 export interface AuthGateway {
   /** Em caso de sucesso, devolve a sessão já traduzida pro domínio (com papel). */
   signIn(email: string, password: string): Promise<SignInOutcome>;
   signUp(email: string, password: string): Promise<SignUpOutcome>;
+  /** Confere a senha atual antes de trocar. */
+  changePassword(email: string, current: string, next: string): Promise<ChangePasswordOutcome>;
+  /** Manda o código de recuperação por e-mail (responde igual se a conta não existir). */
+  requestPasswordReset(email: string): Promise<AuthStepOutcome>;
+  /** Confere o código; a partir daqui setRecoveredPassword é permitido. */
+  verifyRecoveryCode(email: string, code: string): Promise<AuthStepOutcome>;
+  /** Grava a senha nova e encerra as sessões da conta em todos os aparelhos. */
+  setRecoveredPassword(next: string): Promise<AuthStepOutcome>;
   /** Encerra a sessão local — mesmo sem rede pra revogar no provedor. */
   signOut(): Promise<void>;
 }
@@ -241,6 +260,31 @@ export interface ActiveWorkoutPlanSource {
 export interface WorkoutPlanCache extends ActiveWorkoutPlanSource {
   put(plan: WorkoutPlan): Promise<void>;
   clear(userId: string): Promise<void>;
+}
+
+/** De onde vem a dieta ativa (nutrition_plans no Supabase). */
+export interface ActiveNutritionPlanSource {
+  latestForUser(userId: string): Promise<NutritionPlan | null>;
+}
+
+/** Cópia da dieta ativa no aparelho, pra abrir sem internet. */
+export interface NutritionPlanCache extends ActiveNutritionPlanSource {
+  put(plan: NutritionPlan): Promise<void>;
+  clear(userId: string): Promise<void>;
+}
+
+export type PlanPart = "workout" | "nutrition";
+
+/** Um pedido de geração guardado no servidor (plan_generations). */
+export type PlanGenerationRecord = {
+  id: string;
+  part: PlanPart;
+  status: "queued" | "generating" | "done";
+};
+
+/** Os pedidos recentes da pessoa, do mais novo pro mais antigo (sem os que deram erro). */
+export interface PlanGenerationLog {
+  recent(userId: string): Promise<PlanGenerationRecord[]>;
 }
 
 /** O que pedir à Edge Function generate-plan. */

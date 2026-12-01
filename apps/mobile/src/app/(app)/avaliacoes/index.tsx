@@ -95,8 +95,7 @@ function AssessmentCard({ assessment }: { assessment: BodyAssessment }) {
 }
 
 /**
- * Histórico das avaliações corporais: as do PDF enviado no Px GYM web e as
- * digitadas aqui no app.
+ * Histórico das avaliações corporais: as lidas do PDF e as digitadas.
  */
 export default function AvaliacoesScreen() {
   const navigation = useNavigation();
@@ -154,8 +153,8 @@ export default function AvaliacoesScreen() {
             Nenhuma avaliação por aqui ainda
           </Text>
           <Text className="mt-1 px-6 text-center font-sans text-sm text-fog">
-            Registre os números da sua avaliação aqui, ou envie o PDF da
-            bioimpedância no Px GYM web.
+            Digite os números da sua avaliação ou envie o PDF da bioimpedância
+            pra IA ler.
           </Text>
         </GlassCard>
       ) : (

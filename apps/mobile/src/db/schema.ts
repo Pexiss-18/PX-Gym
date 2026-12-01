@@ -1,6 +1,7 @@
 import {
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -15,6 +16,8 @@ export const setLogs = sqliteTable(
   "set_logs",
   {
     id: text("id").primaryKey(),
+    /** Dono da série; null = gravada antes da coluna existir (adotada no login). */
+    userId: text("user_id"),
     sessionDate: text("session_date").notNull(),
     exerciseId: text("exercise_id").notNull(),
     exerciseName: text("exercise_name").notNull(),
@@ -28,6 +31,8 @@ export const setLogs = sqliteTable(
       .$type<"pending" | "synced" | "deleted">()
       .notNull()
       .default("pending"),
+    /** Por que o servidor recusou a série na última tentativa. */
+    syncError: text("sync_error"),
   },
   (t) => [
     index("set_logs_session_date_idx").on(t.sessionDate),
@@ -79,3 +84,24 @@ export const workoutPlanCache = sqliteTable("workout_plan_cache", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+/** Cópia da dieta ativa (nutrition_plans no Supabase), no mesmo molde do treino. */
+export const nutritionPlanCache = sqliteTable("nutrition_plan_cache", {
+  userId: text("user_id").primaryKey(),
+  planId: text("plan_id").notNull(),
+  payload: text("payload").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/**
+ * Relatórios do ciclo no aparelho, um JSON por ciclo e por conta (CicloJson do
+ * @px/core). O status de cada item diz o que ainda falta enviar.
+ */
+export const ciclosLocais = sqliteTable(
+  "ciclos_locais",
+  {
+    dono: text("dono").notNull(),
+    id: text("id").notNull(),
+    payload: text("payload").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.dono, t.id] })],
+);

@@ -6,7 +6,7 @@ import type { WorkoutPlan } from "../domain/entities/workout-plan";
 import type { NutritionPlan } from "../domain/entities/nutrition-plan";
 import type { Gym } from "../domain/entities/gym";
 import type { GeoPoint } from "../domain/value-objects/geo";
-import { LocationUnavailableError } from "../domain/errors";
+import { LocationUnavailableError, RecordRejectedError } from "../domain/errors";
 import type {
   AssessmentRepository,
   AssessmentPdfReader,
@@ -17,6 +17,11 @@ import type {
   WorkoutGenerationOutcome,
   NutritionGenerationOutcome,
   WorkoutPlanCache,
+  NutritionPlanCache,
+  PlanGenerationLog,
+  PlanGenerationRecord,
+  AuthStepOutcome,
+  ChangePasswordOutcome,
   AuthGateway,
   Clock,
   ConnectivityStatus,
@@ -76,6 +81,10 @@ export class InMemorySetLogs implements SetLogRepository {
       ids.includes(l.id) ? l.markSynced() : l,
     );
   }
+  rejections = new Map<string, string>();
+  async markRejected(id: string, reason: string) {
+    this.rejections.set(id, reason);
+  }
   async markDeleted(ids: string[]) {
     this.logs = this.logs.map((l) =>
       ids.includes(l.id) ? l.markDeleted() : l,
@@ -112,8 +121,14 @@ export class FakeSyncGateway implements WorkoutSyncGateway {
   pushed: SetLog[][] = [];
   deleted: string[][] = [];
   failNext = false;
+  /** Ids que o servidor recusa; o lote que tiver um deles é recusado inteiro. */
+  rejectIds = new Set<string>();
+  /** Ids em que a rede cai. */
+  dropIds = new Set<string>();
 
   async pushSetLogs(logs: SetLog[]) {
+    if (logs.some((l) => this.rejectIds.has(l.id))) throw new RecordRejectedError("recusado");
+    if (logs.some((l) => this.dropIds.has(l.id))) throw new Error("network down");
     if (this.failNext) {
       this.failNext = false;
       throw new Error("network down");
@@ -290,7 +305,7 @@ export class FakeGymFinder implements NearbyGymsFinder {
 
 /** Provedor de identidade falso: responde o que o cenário configurar. */
 export class FakeAuthGateway implements AuthGateway {
-  calls: { op: "signIn" | "signUp"; email: string }[] = [];
+  calls: { op: "signIn" | "signUp" | "changePassword" | "requestReset" | "verifyCode"; email: string }[] = [];
   signInOutcome: SignInOutcome = {
     ok: true,
     sessao: {
@@ -300,6 +315,7 @@ export class FakeAuthGateway implements AuthGateway {
     },
   };
   signUpOutcome: SignUpOutcome = { ok: true, needsConfirmation: false };
+  changePasswordOutcome: ChangePasswordOutcome = { ok: true };
   signedOut = false;
 
   async signIn(email: string) {
@@ -309,6 +325,24 @@ export class FakeAuthGateway implements AuthGateway {
   async signUp(email: string) {
     this.calls.push({ op: "signUp", email });
     return this.signUpOutcome;
+  }
+  async changePassword(email: string) {
+    this.calls.push({ op: "changePassword", email });
+    return this.changePasswordOutcome;
+  }
+  recoveryOutcome: AuthStepOutcome = { ok: true };
+  newPassword: string | null = null;
+  async requestPasswordReset(email: string) {
+    this.calls.push({ op: "requestReset", email });
+    return this.recoveryOutcome;
+  }
+  async verifyRecoveryCode(email: string) {
+    this.calls.push({ op: "verifyCode", email });
+    return this.recoveryOutcome;
+  }
+  async setRecoveredPassword(next: string) {
+    if (this.recoveryOutcome.ok) this.newPassword = next;
+    return this.recoveryOutcome;
   }
   async signOut() {
     this.signedOut = true;
@@ -350,6 +384,27 @@ export class InMemoryWorkoutPlans implements WorkoutPlanCache {
   }
   async clear(userId: string) {
     this.plans.delete(userId);
+  }
+}
+
+/** Serve tanto de "servidor" quanto de cópia no aparelho nos testes. */
+export class InMemoryNutritionPlans implements NutritionPlanCache {
+  plans = new Map<string, NutritionPlan>();
+  async latestForUser(userId: string) {
+    return this.plans.get(userId) ?? null;
+  }
+  async put(plan: NutritionPlan) {
+    this.plans.set(plan.userId, plan);
+  }
+  async clear(userId: string) {
+    this.plans.delete(userId);
+  }
+}
+
+export class FakePlanGenerationLog implements PlanGenerationLog {
+  records: PlanGenerationRecord[] = [];
+  async recent() {
+    return this.records;
   }
 }
 

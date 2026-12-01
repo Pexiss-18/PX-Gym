@@ -125,7 +125,7 @@ describe("RelatorioScreen — ações por papel e status", () => {
     await waitFor(() => expect(screen.queryByText("PDF ainda bloqueado")).toBeNull());
 
     await fireEvent.press(screen.getByRole("button", { name: "Gerar PDF" }));
-    expect(await screen.findByText("PDF gerado: memoria://relatorios/ciclo-2.pdf")).toBeTruthy();
+    expect(await screen.findByText("PDF gerado.")).toBeTruthy();
   });
 
   it("relatório aprovado e sincronizado: só o PDF", async () => {

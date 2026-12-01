@@ -42,7 +42,7 @@ function AppDeTeste() {
 
   if (!sessao) {
     return publica === "login" ? (
-      <LoginScreen onCriarConta={() => undefined} onAcessoPersonal={() => setPublica("token")} />
+      <LoginScreen onCriarConta={() => undefined} onEsqueciSenha={() => undefined} onAcessoPersonal={() => setPublica("token")} />
     ) : (
       <AcessoTokenScreen onVoltar={() => setPublica("login")} />
     );
@@ -173,7 +173,7 @@ it("E2E: do primeiro treino ao PDF aprovado, passando pelos três papéis", asyn
   await tocar("Sincronizar agora");
   expect(await screen.findByText(/itens enviados — tudo sincronizado/)).toBeTruthy();
   await tocar("Gerar PDF");
-  expect(await screen.findByText("PDF gerado: memoria://relatorios/ciclo-3.pdf")).toBeTruthy();
+  expect(await screen.findByText("PDF gerado.")).toBeTruthy();
 
   await sair();
   expect(await screen.findByLabelText("E-mail")).toBeTruthy();

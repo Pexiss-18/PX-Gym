@@ -47,3 +47,68 @@ export class SignUpUseCase {
       : { status: "signed-up" };
   }
 }
+
+export type ChangePasswordResult =
+  | { status: "changed" }
+  | { status: "rejected"; reason: AuthRejection };
+
+/** Troca da própria senha, com a pessoa já logada. */
+export class ChangePasswordUseCase {
+  constructor(private readonly auth: AuthGateway) {}
+
+  async execute(input: {
+    email: string;
+    current: string;
+    next: string;
+    confirmation: string;
+  }): Promise<ChangePasswordResult> {
+    if (input.current.length === 0) return { status: "rejected", reason: "missing-password" };
+    if (input.next.length < MIN_PASSWORD_LENGTH) {
+      return { status: "rejected", reason: "password-too-short" };
+    }
+    if (input.next !== input.confirmation) {
+      return { status: "rejected", reason: "password-mismatch" };
+    }
+    if (input.next === input.current) return { status: "rejected", reason: "same-password" };
+
+    const outcome = await this.auth.changePassword(input.email, input.current, input.next);
+    return outcome.ok ? { status: "changed" } : { status: "rejected", reason: outcome.reason };
+  }
+}
+
+export type RecoveryResult = { status: "ok" } | { status: "rejected"; reason: AuthRejection };
+
+/**
+ * "Esqueci a senha" em três passos: pedir o código, conferir, escolher a senha
+ * nova. Pedir nunca diz se o e-mail tem conta: quem tem recebe o código.
+ */
+export class RecoverPasswordUseCase {
+  constructor(private readonly auth: AuthGateway) {}
+
+  async request(email: string): Promise<RecoveryResult> {
+    if (!Email.isValid(email)) return { status: "rejected", reason: "invalid-email" };
+    return resultado(await this.auth.requestPasswordReset(Email.parse(email).value));
+  }
+
+  async verify(email: string, code: string): Promise<RecoveryResult> {
+    if (!Email.isValid(email)) return { status: "rejected", reason: "invalid-email" };
+    const limpo = code.replace(/\s/g, "");
+    if (!/^\d{6,10}$/.test(limpo)) return { status: "rejected", reason: "invalid-code" };
+    return resultado(await this.auth.verifyRecoveryCode(Email.parse(email).value, limpo));
+  }
+
+  async setPassword(next: string, confirmation: string): Promise<RecoveryResult> {
+    if (next.length < MIN_PASSWORD_LENGTH) return { status: "rejected", reason: "password-too-short" };
+    if (next !== confirmation) return { status: "rejected", reason: "password-mismatch" };
+    return resultado(await this.auth.setRecoveredPassword(next));
+  }
+
+  /** Desistiu no meio: o código conferido não pode deixar sessão aberta. */
+  async cancel(): Promise<void> {
+    await this.auth.signOut();
+  }
+}
+
+function resultado(o: { ok: true } | { ok: false; reason: AuthFailure }): RecoveryResult {
+  return o.ok ? { status: "ok" } : { status: "rejected", reason: o.reason };
+}

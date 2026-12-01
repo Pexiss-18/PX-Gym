@@ -18,6 +18,7 @@ import { colors } from "@px/tokens";
 import { useAuth } from "@/adapters/hooks/useAuth";
 import { displayName } from "@/lib/identity";
 import { MODO_MOCK } from "@/lib/modo";
+import { useRelatoriosSync } from "@/lib/use-relatorios-sync";
 import { useWorkoutSync } from "@/lib/use-workout-sync";
 
 type ItemMenu = { rota: string; rotulo: string; Icone: LucideIcon };
@@ -40,10 +41,12 @@ const TELAS_COM_BANCO: ItemMenu[] = [
 ];
 
 // No modo mock as fotos usam galeria em memória e câmera simulada.
-const MENU = MODO_MOCK ? [RELATORIOS, FOTOS] : [RELATORIOS, ...TELAS_COM_BANCO];
+const MENU_ALUNO = MODO_MOCK ? [RELATORIOS, FOTOS] : [RELATORIOS, ...TELAS_COM_BANCO];
 
 function PxDrawerContent(props: DrawerContentComponentProps) {
   const { sessao } = useAuth();
+  // Personal e coordenação só trabalham nos relatórios.
+  const menu = sessao?.usuario.papel === "aluno" ? MENU_ALUNO : [RELATORIOS];
   return (
     <DrawerContentScrollView
       {...props}
@@ -57,7 +60,7 @@ function PxDrawerContent(props: DrawerContentComponentProps) {
           {displayName(sessao)}
         </Text>
       </View>
-      {MENU.map(({ rota, rotulo, Icone }) => (
+      {menu.map(({ rota, rotulo, Icone }) => (
         <DrawerItem
           key={rota}
           label={rotulo}
@@ -79,6 +82,7 @@ function PxDrawerContent(props: DrawerContentComponentProps) {
 export default function AppLayout() {
   // Área logada montada = sessão garantida (Stack.Protected no layout raiz).
   useWorkoutSync();
+  useRelatoriosSync();
 
   return (
     <Drawer

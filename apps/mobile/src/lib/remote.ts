@@ -4,7 +4,6 @@ import {
   ReadAssessmentPdfUseCase,
   RegisterManualAssessmentUseCase,
   type BodyAssessment,
-  type NutritionPlan,
 } from "@px/core";
 import {
   SupabaseAssessmentPdfReader,
@@ -16,8 +15,8 @@ import { cryptoIds, netInfoConnectivity, systemClock } from "./system";
 import { useAuth } from "@/adapters/hooks/useAuth";
 
 /*
- * Dados remotos (Supabase) com refetch a cada focus da tela — o usuário que
- * enviou um PDF no web vê a avaliação aparecer ao voltar pra tela, sem
+ * Dados remotos (Supabase) com refetch a cada focus da tela — quem
+ * acabou de salvar uma avaliação a vê ao voltar pra tela, sem
  * pull-to-refresh. Estados explícitos pra UI: loading | error | ready.
  */
 
@@ -44,7 +43,7 @@ export type Remote<T> =
   | { status: "error"; data: null }
   | { status: "ready"; data: T };
 
-function useRemote<T>(fetcher: (userId: string) => Promise<T>): Remote<T> {
+export function useRemote<T>(fetcher: (userId: string) => Promise<T>): Remote<T> {
   const { sessao } = useAuth();
   const userId = sessao?.usuario.id;
   const [state, setState] = useState<Remote<T>>({
@@ -75,15 +74,8 @@ function useRemote<T>(fetcher: (userId: string) => Promise<T>): Remote<T> {
 const fetchAssessments = (userId: string) =>
   assessmentRepository.listByUser(userId);
 
-const fetchLatestPlan = (userId: string) =>
-  nutritionPlanRepository.latestForUser(userId);
-
 export function useAssessments(): Remote<BodyAssessment[]> {
   return useRemote(fetchAssessments);
-}
-
-export function useLatestPlan(): Remote<NutritionPlan | null> {
-  return useRemote(fetchLatestPlan);
 }
 
 const fetchLatestReviewed = (userId: string) =>

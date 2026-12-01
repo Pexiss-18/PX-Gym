@@ -1,5 +1,6 @@
 import { Load, SetLog } from "@px/core";
 import { DrizzleSetLogRepository } from "../set-log-repository";
+import { setLogs } from "../schema";
 import { createTestDb } from "./sqlite-test-db";
 
 function makeLog(
@@ -26,12 +27,15 @@ function makeLog(
 }
 
 describe("DrizzleSetLogRepository (SQLite real + migrations do app)", () => {
+  let testDb: ReturnType<typeof createTestDb>;
+  let dono: string | null;
   let repo: DrizzleSetLogRepository;
   let close: () => void;
 
   beforeEach(() => {
-    const testDb = createTestDb();
-    repo = new DrizzleSetLogRepository(testDb.db);
+    testDb = createTestDb();
+    dono = "u1";
+    repo = new DrizzleSetLogRepository(testDb.db, () => dono);
     close = testDb.close;
   });
   afterEach(() => close());
@@ -48,6 +52,52 @@ describe("DrizzleSetLogRepository (SQLite real + migrations do app)", () => {
     expect(loaded!.completedAt.toISOString()).toBe("2026-09-11T19:00:00.000Z");
     expect(loaded!.syncStatus).toBe("pending");
     expect(await repo.byId("nao-existe")).toBeNull();
+  });
+
+  it("duas contas no mesmo aparelho: nenhuma vê nem envia a série da outra", async () => {
+    await repo.save(makeLog("do-u1"));
+    await repo.save(makeLog("apagada-do-u1"));
+    await repo.markDeleted(["apagada-do-u1"]);
+
+    dono = "u2";
+    expect(await repo.pending()).toEqual([]);
+    expect(await repo.deletedIds()).toEqual([]);
+    expect(await repo.bySessionDate("2026-09-11")).toEqual([]);
+    expect(await repo.byExercise("supino")).toEqual([]);
+    expect(await repo.lastLoadKgForExercise("supino")).toBeNull();
+
+    dono = "u1";
+    expect((await repo.pending()).map((l) => l.id)).toEqual(["do-u1"]);
+  });
+
+  it("séries de antes da coluna de dono ficam com a primeira conta que entrar", async () => {
+    await repo.save(makeLog("antiga"));
+    await testDb.db.update(setLogs).set({ userId: null });
+    expect(await repo.pending()).toEqual([]);
+
+    await repo.adoptOrphans();
+    expect((await repo.pending()).map((l) => l.id)).toEqual(["antiga"]);
+
+    dono = "u2";
+    await repo.adoptOrphans();
+    expect(await repo.pending()).toEqual([]);
+  });
+
+  it("sem ninguém logado não grava série sem dono", async () => {
+    dono = null;
+    await expect(repo.save(makeLog("x"))).rejects.toThrow("Ninguém logado");
+  });
+
+  it("motivo da recusa fica guardado e some quando a série sobe", async () => {
+    const motivo = async () =>
+      (await testDb.db.select({ e: setLogs.syncError }).from(setLogs))[0]!.e;
+    await repo.save(makeLog("a"));
+    await repo.markRejected("a", "carga inválida");
+    expect(await motivo()).toBe("carga inválida");
+    expect(await repo.pending()).toHaveLength(1);
+
+    await repo.markSynced(["a"]);
+    expect(await motivo()).toBeNull();
   });
 
   it("save de novo com o mesmo id atualiza em vez de duplicar", async () => {

@@ -21,6 +21,7 @@ import { useAuth } from "@/adapters/hooks/useAuth";
 import { KeyboardDoneBar } from "@/components/keyboard-done-bar";
 import { MODO_MOCK, composicao } from "@/adapters/instancia";
 import { db } from "@/db";
+import { definirSessaoAtual } from "@/lib/usuario-atual";
 import migrations from "../../drizzle/migrations";
 
 SplashScreen.preventAutoHideAsync();
@@ -37,6 +38,8 @@ const useBancoPronto: () => boolean = MODO_MOCK
 
 function RootNavigator() {
   const { sessao, carregando } = useAuth();
+  // No render, e não num efeito: os efeitos das telas filhas rodam antes.
+  definirSessaoAtual(sessao);
 
   const [fontsLoaded] = useFonts({
     Geist_400Regular,

@@ -9,13 +9,14 @@ import { db } from "@/db";
 import { DrizzleSetLogRepository } from "@/db/set-log-repository";
 import { supabase } from "./supabase";
 import { cryptoIds, netInfoConnectivity, systemClock } from "./system";
+import { usuarioAtual } from "./usuario-atual";
 
 /*
  * Composition root do treino: instancia os use cases do @px/core com os
  * adapters concretos (SQLite local, Supabase remoto, NetInfo).
  */
 
-export const setLogRepository = new DrizzleSetLogRepository(db);
+export const setLogRepository = new DrizzleSetLogRepository(db, usuarioAtual);
 
 export const registerSetUseCase = new RegisterSetUseCase(
   setLogRepository,
@@ -27,7 +28,7 @@ export const unregisterSetUseCase = new UnregisterSetUseCase(setLogRepository);
 
 export function syncUseCaseFor(userId: string): SyncPendingSetLogsUseCase {
   return new SyncPendingSetLogsUseCase(
-    setLogRepository,
+    new DrizzleSetLogRepository(db, () => userId),
     new SupabaseWorkoutSyncGateway(supabase, userId),
     netInfoConnectivity,
   );
@@ -41,6 +42,7 @@ export function syncUseCaseFor(userId: string): SyncPendingSetLogsUseCase {
  */
 export async function trySyncSetLogs(userId: string): Promise<SyncResult> {
   try {
+    await new DrizzleSetLogRepository(db, () => userId).adoptOrphans();
     return await syncUseCaseFor(userId).execute();
   } catch {
     return { status: "error", synced: 0, removed: 0 };

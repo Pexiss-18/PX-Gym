@@ -22,7 +22,15 @@ export function rowToProgressPhoto(row: ProgressPhotoLocalRow): ProgressPhoto {
 
 /** Implementação SQLite/Drizzle do port ProgressPhotoRepository. */
 export class DrizzleProgressPhotoRepository implements ProgressPhotoRepository {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly dono: () => string | null,
+  ) {}
+
+  /** Só as fotos de quem está logado sobem ou são apagadas da nuvem. */
+  private daPessoa() {
+    return eq(progressPhotos.userId, this.dono() ?? "");
+  }
 
   async save(photo: ProgressPhoto): Promise<void> {
     await this.db.insert(progressPhotos).values({
@@ -42,7 +50,7 @@ export class DrizzleProgressPhotoRepository implements ProgressPhotoRepository {
     const rows = await this.db
       .select()
       .from(progressPhotos)
-      .where(eq(progressPhotos.syncStatus, "pending"))
+      .where(and(this.daPessoa(), eq(progressPhotos.syncStatus, "pending")))
       .orderBy(progressPhotos.takenAt);
     return rows.map(rowToProgressPhoto);
   }
@@ -95,7 +103,7 @@ export class DrizzleProgressPhotoRepository implements ProgressPhotoRepository {
     const rows = await this.db
       .select()
       .from(progressPhotos)
-      .where(eq(progressPhotos.syncStatus, "deleted"));
+      .where(and(this.daPessoa(), eq(progressPhotos.syncStatus, "deleted")));
     return rows.map(rowToProgressPhoto);
   }
 

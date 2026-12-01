@@ -71,6 +71,42 @@ describe("SyncPendingSetLogsUseCase", () => {
     expect(await repo.pending()).toHaveLength(0);
   });
 
+  it("registro recusado não trava os outros: só ele continua pending", async () => {
+    const repo = await repoWithLogs(3);
+    const culpado = (await repo.pending())[1]!.id;
+    const gateway = new FakeSyncGateway();
+    gateway.rejectIds.add(culpado);
+    const sync = new SyncPendingSetLogsUseCase(repo, gateway, new FakeConnectivity(true));
+
+    expect(await sync.execute()).toEqual({ status: "error", synced: 2, removed: 0 });
+    expect((await repo.pending()).map((l) => l.id)).toEqual([culpado]);
+    expect([...repo.rejections.keys()]).toEqual([culpado]);
+  });
+
+  it("recusado sozinho: não reenvia em laço e continua pending", async () => {
+    const repo = await repoWithLogs(1);
+    const gateway = new FakeSyncGateway();
+    gateway.rejectIds.add((await repo.pending())[0]!.id);
+    const sync = new SyncPendingSetLogsUseCase(repo, gateway, new FakeConnectivity(true));
+
+    expect(await sync.execute()).toEqual({ status: "error", synced: 0, removed: 0 });
+    expect(gateway.pushed).toHaveLength(0);
+    expect(await repo.pending()).toHaveLength(1);
+  });
+
+  it("rede cai no reenvio linha a linha: guarda o que subiu e para", async () => {
+    const repo = await repoWithLogs(3);
+    const [a, b, c] = (await repo.pending()).map((l) => l.id);
+    const gateway = new FakeSyncGateway();
+    gateway.rejectIds.add(c!);
+    gateway.dropIds.add(b!);
+    const sync = new SyncPendingSetLogsUseCase(repo, gateway, new FakeConnectivity(true));
+
+    expect(await sync.execute()).toEqual({ status: "error", synced: 1, removed: 0 });
+    expect((await repo.pending()).map((l) => l.id)).toEqual([b, c]);
+    expect(gateway.pushed.map((lote) => lote[0]!.id)).toEqual([a]);
+  });
+
   it("falha no push devolve error (≠ offline) e mantém tudo pending", async () => {
     const repo = await repoWithLogs(2);
     const gateway = new FakeSyncGateway();

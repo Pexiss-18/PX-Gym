@@ -2,7 +2,7 @@
 
 Especificação do aplicativo **Px GYM** (Expo/React Native, offline-first), produzida a partir do skill `mobile-design-doc`: UML (requisitos → casos de uso → classes → objetos → estados → fronteira/controle/entidade → sequência → atividades → componentes) + DDD, Clean Architecture e TDD.
 
-A fonte é o código real deste repositório: cada diagrama cita as classes, arquivos e testes correspondentes. **Atualizada em 26/11/2026**, no commit `79623d2`, com 657 testes passando.
+A fonte é o código real deste repositório: cada diagrama cita as classes, arquivos e testes correspondentes. **Atualizada em 01/12/2026**, na preparação do APK 1.0.0, com 770 testes passando.
 
 ## Índice
 
@@ -26,7 +26,7 @@ Outros documentos desta pasta:
 
 ## Resumo do sistema
 
-O Px GYM é um aplicativo de musculação que registra série e carga **durante o treino, sem rede**, e monta o treino e a dieta com IA a partir da avaliação corporal da pessoa. A avaliação pode ser digitada ou lida do PDF pela IA. O app mostra a progressão de carga, a composição corporal, o cardápio da semana, fotos de progresso (guardadas no aparelho e copiadas para a nuvem), leitor de QR dos aparelhos, guia de execução dos exercícios e academias por perto. Tem ainda um módulo de relatório do ciclo de treino, entre aluno, personal e coordenação, que roda em memória.
+O Px GYM é um aplicativo de musculação que registra série e carga **durante o treino, sem rede**, e monta o treino e a dieta com IA a partir da avaliação corporal da pessoa. A avaliação pode ser digitada ou lida do PDF pela IA. O app mostra a progressão de carga, a composição corporal, o cardápio da semana, fotos de progresso (guardadas no aparelho e copiadas para a nuvem), leitor de QR dos aparelhos, guia de execução dos exercícios e academias por perto. Tem ainda um módulo de relatório do ciclo de treino, entre aluno, personal e coordenação, offline no aparelho e com cópia no Supabase.
 
 O SQLite do aparelho é a fonte da verdade no treino; o Supabase é destino eventual, nunca pré-requisito. Na IA vale a regra **"a IA propõe, a fórmula confere"**: catálogo fechado de exercícios, faixas de séries e descanso, calorias pela fórmula de Mifflin-St Jeor e porções recalculadas. Tudo roda no **plano gratuito**: Gemini Flash-Lite pelo AI Studio, Supabase, Cloudflare R2 (com trava de custo no servidor) e OpenStreetMap.
 
@@ -44,7 +44,7 @@ O SQLite do aparelho é a fonte da verdade no treino; o Supabase é destino even
 | Sincronização | Fila (`outbox`) + NetInfo + sync sob demanda | Coluna `sync_status` + tombstones + NetInfo/AppState; restauração das fotos | Sem tabela `sync_queue`: o registro é o item da fila ([§3](03-classes-e-dados.md)) |
 | Conflito | Last-write-wins por `updated_at` | LWW por linha via `upsert onConflict: id` | Registros imutáveis dispensam `updated_at` |
 | Testes | Jest + Testing Library (+ Detox) | Jest (ts-jest) em Node, `jest-expo` + Testing Library para hooks, telas e E2E em memória; Deno test nas Edge Functions | Sem E2E em aparelho ([§10](10-implementacao.md#lacunas-e-próximos-passos)) |
-| Mapa | — | Apple Maps (iOS) / MapLibre + tiles OSM (Android) | Sem billing no Google Cloud |
+| Mapa | — | Apple Maps (iOS) / MapLibre + tiles vetoriais OpenFreeMap (Android) | Sem billing no Google Cloud |
 | Academias | — | OpenStreetMap: Overpass, Nominatim e espelhos, com a última busca guardada | Gratuito e sem chave |
 
 ## Checklist do skill
@@ -65,14 +65,14 @@ O SQLite do aparelho é a fonte da verdade no treino; o Supabase é destino even
 | 12 | Componentes com camadas e gateways (câmera/localização/auth/sync) | ✔ [§9](09-componentes.md) |
 | 13 | Mapeamento DDD (aggregates, entidades, VOs, repositories, gateways) | ✔ [§10](10-implementacao.md#ddd) |
 | 14 | Camadas da Clean Architecture sem SDK/ORM vazando para o domínio | ✔ [§10](10-implementacao.md#clean-architecture), verificável por `grep` |
-| 15 | Plano de testes TDD por caso de uso | ✔ [§10](10-implementacao.md#tdd): 657 testes, telas e E2E em memória; falta E2E em aparelho |
+| 15 | Plano de testes TDD por caso de uso | ✔ [§10](10-implementacao.md#tdd): 770 testes, telas e E2E em memória; falta E2E em aparelho |
 
 ## Como rodar as verificações
 
 ```bash
-cd packages/core && npm test             # 383 testes: domínio e casos de uso
-cd packages/db   && npm test             #  47 testes: adapters Supabase
-cd apps/mobile   && npm test             # 168 testes: SQLite real, gateways, hooks, telas e E2E
+cd packages/core && npm test             # 453 testes: domínio e casos de uso
+cd packages/db   && npm test             #  67 testes: adapters Supabase
+cd apps/mobile   && npm test             # 191 testes: SQLite real, gateways, hooks, telas e E2E
 cd apps/mobile   && npm run typecheck    # app + testes
 npm run test:functions                   #  59 testes (Deno): regras da IA, R2, ntfy, leitura do PDF
 ```

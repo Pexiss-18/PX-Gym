@@ -74,6 +74,7 @@ export function PhotoViewer({
   // A galeria muda por baixo (foto apagada): o índice nunca passa do fim.
   const last = Math.max(photos.length - 1, 0);
   const start = Math.min(index ?? 0, last);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- reabrir em outra foto reposiciona a página
   useEffect(() => setCurrent(start), [start]);
 
   if (index === null || photos.length === 0) return null;

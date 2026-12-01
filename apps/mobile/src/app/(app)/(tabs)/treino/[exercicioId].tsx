@@ -113,6 +113,7 @@ function ExercicioConteudo({ exercise }: { exercise: Exercise }) {
 
   useEffect(() => {
     if (restEndsAt !== null && restLeft === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fim do descanso: zera uma vez e vibra
       setRestEndsAt(null);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
@@ -354,7 +355,7 @@ function SetCheck({
   setNumber: number;
   onPress: () => void;
 }) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
   const wasCompleted = useRef(completed);
 
   useEffect(() => {

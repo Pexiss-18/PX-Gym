@@ -36,7 +36,7 @@ Regras que o diagrama impõe e onde estão no código:
 
 - **Não existe `Sincronizado → Pendente`.** A skill prevê "nova edição local", mas aqui o `SetLog` é imutável: corrigir carga é desmarcar e marcar de novo, o que gera um id novo. Isso elimina conflito de edição.
 - A troca de estado nunca é "solta": só acontece por `SetLog.markSynced()` / `markDeleted()` (entidade) e pelos casos de uso `RegisterSet`, `UnregisterSet` e `SyncPendingSetLogs`.
-- *Erro* não é persistido de propósito. Como a sincronização só roda em gatilhos (sem laço), não há risco de martelar o servidor, e a linha `pending` já faz o papel de "retry". A consequência é que um registro que o servidor sempre rejeita bloqueia o lote inteiro; isso está nas [lacunas](10-implementacao.md#lacunas-e-próximos-passos).
+- *Erro* não é persistido de propósito. Como a sincronização só roda em gatilhos (sem laço), não há risco de martelar o servidor, e a linha `pending` já faz o papel de "retry". Se o servidor recusa um registro (`RecordRejectedError`: dado inválido, restrição ou RLS), o lote é reenviado linha a linha e só o culpado continua `pending`; a falta de um motivo registrado está nas [lacunas](10-implementacao.md#lacunas-e-próximos-passos).
 
 ## 5.2 Ciclo de vida de `ProgressPhoto`
 

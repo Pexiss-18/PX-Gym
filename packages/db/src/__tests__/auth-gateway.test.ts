@@ -22,6 +22,9 @@ describe("toAuthFailure", () => {
     ["email_not_confirmed", "email-not-confirmed"],
     ["user_already_exists", "email-taken"],
     ["email_exists", "email-taken"],
+    ["signup_disabled", "signup-disabled"],
+    ["same_password", "same-password"],
+    ["otp_expired", "invalid-code"],
     ["weak_password", "weak-password"],
     ["over_email_send_rate_limit", "rate-limited"],
     ["over_request_rate_limit", "rate-limited"],
@@ -66,15 +69,68 @@ describe("SupabaseAuthGateway", () => {
     });
   });
 
-  it("papel e nome vêm do user_metadata quando existem", () => {
+  it("nome vem do user_metadata e papel do app_metadata", () => {
     const s = paraSessao({
       access_token: "jwt",
-      user: { id: "u2", email: "c@x.com", user_metadata: { papel: "coordenacao", name: " Carla " } },
+      user: { id: "u2", email: "c@x.com", user_metadata: { name: " Carla " }, app_metadata: { papel: "coordenacao" } },
     });
     expect(s.usuario).toMatchObject({ nome: "Carla", papel: "coordenacao" });
     expect(
-      paraSessao({ access_token: "j", user: { id: "u3", user_metadata: { papel: "admin" } } }).usuario,
+      paraSessao({ access_token: "j", user: { id: "u3", app_metadata: { papel: "admin" } } }).usuario,
     ).toMatchObject({ nome: "Atleta", papel: "aluno", email: "" });
+  });
+
+  it("papel escrito pela própria pessoa no user_metadata é ignorado", () => {
+    const s = paraSessao({
+      access_token: "j",
+      user: { id: "u4", email: "x@x.com", user_metadata: { papel: "coordenacao" } },
+    });
+    expect(s.usuario.papel).toBe("aluno");
+  });
+
+  it("changePassword confere a senha atual antes de trocar", async () => {
+    const updateUser = jest.fn(async () => ({ error: null }));
+    const certo = fakeAuthClient({ signInWithPassword: async () => ({ data: {}, error: null }), updateUser });
+    expect(await new SupabaseAuthGateway(certo).changePassword("a@b.co", "atual", "nova123")).toEqual({ ok: true });
+    expect(updateUser).toHaveBeenCalledWith({ password: "nova123" });
+
+    updateUser.mockClear();
+    const errado = fakeAuthClient({
+      signInWithPassword: async () => ({ data: {}, error: apiError("invalid_credentials") }),
+      updateUser,
+    });
+    expect(await new SupabaseAuthGateway(errado).changePassword("a@b.co", "x", "nova123")).toEqual({
+      ok: false,
+      reason: "invalid-credentials",
+    });
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("recuperação: confere o código, troca a senha e sai de todos os aparelhos", async () => {
+    const resetPasswordForEmail = jest.fn(async () => ({ error: null }));
+    const verifyOtp = jest.fn(async () => ({ error: null }));
+    const updateUser = jest.fn(async () => ({ error: null }));
+    const signOut = jest.fn(async () => ({ error: null }));
+    const gw = new SupabaseAuthGateway(fakeAuthClient({ resetPasswordForEmail, verifyOtp, updateUser, signOut }));
+
+    expect(await gw.requestPasswordReset("a@b.co")).toEqual({ ok: true });
+    expect(await gw.verifyRecoveryCode("a@b.co", "123456")).toEqual({ ok: true });
+    expect(await gw.setRecoveredPassword("nova123")).toEqual({ ok: true });
+    expect(verifyOtp).toHaveBeenCalledWith({ email: "a@b.co", token: "123456", type: "recovery" });
+    expect(updateUser).toHaveBeenCalledWith({ password: "nova123" });
+    expect(signOut).toHaveBeenCalledWith({ scope: "global" });
+  });
+
+  it("recuperação: código errado, limite e senha recusada têm motivo próprio", async () => {
+    const signOut = jest.fn();
+    const gw = (over: Record<string, unknown>) => new SupabaseAuthGateway(fakeAuthClient({ signOut, ...over }));
+    const erro = (code: string | undefined, status?: number) => async () => ({ error: apiError(code, status) });
+
+    expect(await gw({ verifyOtp: erro("otp_expired", 403) }).verifyRecoveryCode("a@b.co", "1")).toEqual({ ok: false, reason: "invalid-code" });
+    expect(await gw({ verifyOtp: erro(undefined, 403) }).verifyRecoveryCode("a@b.co", "1")).toEqual({ ok: false, reason: "invalid-code" });
+    expect(await gw({ resetPasswordForEmail: erro("over_email_send_rate_limit", 429) }).requestPasswordReset("a@b.co")).toEqual({ ok: false, reason: "rate-limited" });
+    expect(await gw({ updateUser: erro("weak_password", 422) }).setRecoveredPassword("x")).toEqual({ ok: false, reason: "weak-password" });
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it("signIn sem rede não diz que a senha está errada", async () => {

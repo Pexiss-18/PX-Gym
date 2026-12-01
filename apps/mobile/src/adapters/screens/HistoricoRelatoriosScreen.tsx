@@ -23,9 +23,12 @@ import {
 export function HistoricoRelatoriosScreen({
   onAbrir,
   onVoltar,
+  onNovoCiclo,
 }: {
   onAbrir: (cicloId: string) => void;
   onVoltar?: () => void;
+  /** Só o aluno abre ciclo. */
+  onNovoCiclo?: () => void;
 }) {
   const { sessao, sair } = useAuth();
   const consulta = useHistoricoRelatorios();
@@ -37,6 +40,9 @@ export function HistoricoRelatoriosScreen({
       subtitulo={`${usuario.nome} · ${ROTULO_PAPEL[usuario.papel]}`}
       onVoltar={onVoltar}
     >
+      {onNovoCiclo && usuario.papel === "aluno" ? (
+        <Botao titulo="Novo ciclo" onPress={onNovoCiclo} />
+      ) : null}
       {consulta.estado === "carregando" ? <Carregando /> : null}
       {consulta.estado === "erro" ? <Aviso tipo="erro" texto={consulta.mensagem} /> : null}
       {consulta.estado === "pronto" && consulta.dados.length === 0 ? (

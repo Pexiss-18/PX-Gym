@@ -1,4 +1,4 @@
-import type { GeoPoint, Gym, NearbyGymsFinder } from "@px/core";
+import { ehAcademia, type GeoPoint, type Gym, type NearbyGymsFinder } from "@px/core";
 import { fetchComTimeout } from "./fetch-com-timeout";
 
 /*
@@ -21,6 +21,7 @@ type NominatimPlace = {
   lat: string;
   lon: string;
   name?: string;
+  extratags?: Record<string, string> | null;
   address?: { road?: string; house_number?: string };
 };
 
@@ -34,6 +35,7 @@ export class NominatimGymFinder implements NearbyGymsFinder {
 
     const porId = new Map<string, Gym>();
     for (const place of [...principais, ...antigas]) {
+      if (!ehAcademia({ name: place.name, tags: place.extratags ?? {} })) continue;
       const gym = toGym(place);
       if (!porId.has(gym.id)) porId.set(gym.id, gym);
     }
@@ -45,6 +47,8 @@ export class NominatimGymFinder implements NearbyGymsFinder {
       q: categoria,
       format: "jsonv2",
       addressdetails: "1",
+      // traz o esporte e o acesso, que o filtro usa
+      extratags: "1",
       limit: String(LIMITE),
       bounded: "1",
       viewbox,
@@ -53,7 +57,7 @@ export class NominatimGymFinder implements NearbyGymsFinder {
       `${NOMINATIM_URL}?${params}`,
       {
         headers: {
-          "User-Agent": "PxGYM/0.1 (app fitness pessoal)",
+          "User-Agent": "PxGYM/1.0 (app fitness pessoal)",
           Accept: "application/json",
           "Accept-Language": "pt-BR",
         },

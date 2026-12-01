@@ -10,6 +10,7 @@ import { PillButton } from "@/components/pill-button";
 import { Field } from "@/components/field";
 import { useTodayDoneByExercise } from "@/lib/use-workout-data";
 import { GeneratingCard, GenerationErrorMessage } from "@/components/generation-feedback";
+import { AiNotice } from "@/components/ai-notice";
 import { NewAssessmentCard } from "@/components/new-assessment-card";
 import { chooseDay, useTodayWorkout, useWorkoutGeneration } from "@/lib/use-workout-plan";
 
@@ -81,6 +82,7 @@ export default function TreinoScreen() {
                 <PillButton onPress={() => void generation.generate()}>Gerar meu treino</PillButton>
               )}
               {generation.error ? <GenerationErrorMessage error={generation.error} /> : null}
+              <AiNotice part="treino" className="mt-4" />
             </View>
           </GlassCard>
         )}
@@ -274,6 +276,7 @@ export default function TreinoScreen() {
         {generation.error && !generation.busy && !pelaAvaliacao ? (
           <GenerationErrorMessage error={generation.error} />
         ) : null}
+        <AiNotice part="treino" />
       </View>
     </Screen>
   );

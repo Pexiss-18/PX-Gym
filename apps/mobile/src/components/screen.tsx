@@ -24,7 +24,7 @@ export function Screen({
   avoidKeyboard?: boolean;
 }>) {
   const insets = useSafeAreaInsets();
-  const teclado = useKeyboardAwareScroll();
+  const { scrollRef, scrollProps, espaco } = useKeyboardAwareScroll();
 
   const body = (
     <View
@@ -55,16 +55,16 @@ export function Screen({
       </View>
       {scroll || avoidKeyboard ? (
         <ScrollView
-          ref={teclado.scrollRef}
+          ref={scrollRef}
           className="flex-1"
           // formulário: o conteúdo pode centralizar (flex-1) quando o teclado some
           contentContainerStyle={avoidKeyboard ? { flexGrow: 1 } : undefined}
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="interactive"
-          {...teclado.scrollProps}
+          {...scrollProps}
         >
           {body}
-          {teclado.espaco > 0 ? <View style={{ height: teclado.espaco }} /> : null}
+          {espaco > 0 ? <View style={{ height: espaco }} /> : null}
         </ScrollView>
       ) : (
         body

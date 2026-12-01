@@ -12,12 +12,14 @@ function capture(id: string, userId: string, takenAt: string) {
 }
 
 describe("DrizzleProgressPhotoRepository (SQLite real)", () => {
+  let dono: string | null;
   let repo: DrizzleProgressPhotoRepository;
   let close: () => void;
 
   beforeEach(() => {
     const testDb = createTestDb();
-    repo = new DrizzleProgressPhotoRepository(testDb.db);
+    dono = "u1";
+    repo = new DrizzleProgressPhotoRepository(testDb.db, () => dono);
     close = testDb.close;
   });
   afterEach(() => close());
@@ -43,6 +45,20 @@ describe("DrizzleProgressPhotoRepository (SQLite real)", () => {
     expect(latest!.id).toBe("p2");
     expect(older!.remotePath).toBe("u1/p1.jpg");
     expect(older!.syncStatus).toBe("synced");
+  });
+
+  it("só as fotos de quem está logado entram na fila de envio e de remoção", async () => {
+    await repo.save(capture("a", "u1", "2026-09-01T10:00:00Z"));
+    await repo.save(capture("b", "u1", "2026-09-02T10:00:00Z"));
+    await repo.markDeleted("b");
+
+    dono = "u2";
+    expect(await repo.pendingUpload()).toEqual([]);
+    expect(await repo.pendingDeletion()).toEqual([]);
+
+    dono = "u1";
+    expect((await repo.pendingUpload()).map((p) => p.id)).toEqual(["a"]);
+    expect((await repo.pendingDeletion()).map((p) => p.id)).toEqual(["b"]);
   });
 
   it("listByUser devolve só as do dono, da mais nova pra mais velha", async () => {

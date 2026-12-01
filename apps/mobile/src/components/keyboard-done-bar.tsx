@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Animated,
   Easing,
@@ -25,7 +25,7 @@ import { KEYBOARD_BAR_HEIGHT } from "./keyboard-aware";
  */
 export function KeyboardDoneBar() {
   const [altura, setAltura] = useState(0);
-  const visivel = useRef(new Animated.Value(0)).current;
+  const [visivel] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (Platform.OS !== "ios") return;

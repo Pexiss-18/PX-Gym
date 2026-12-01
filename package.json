@@ -13,10 +13,14 @@
     "lint:web": "npm run lint -w web",
     "test:functions": "deno test --config supabase/functions/generate-plan/deno.json supabase/functions/_shared/ia supabase/functions/_shared/plano && deno test --config supabase/functions/extract-assessment/deno.json supabase/functions/_shared/avaliacao && deno test --config supabase/functions/photo-storage/deno.json supabase/functions/_shared/fotos",
     "check:functions": "deno check --config supabase/functions/generate-plan/deno.json supabase/functions/generate-plan/index.ts && deno check --config supabase/functions/photo-storage/deno.json supabase/functions/photo-storage/index.ts && deno check --config supabase/functions/extract-assessment/deno.json supabase/functions/extract-assessment/index.ts",
-    "try:plan": "deno run --config supabase/functions/generate-plan/deno.json --env-file=supabase/functions/.env --allow-net=generativelanguage.googleapis.com --allow-env supabase/functions/_shared/plano/experimentar.ts"
+    "try:plan": "deno run --config supabase/functions/generate-plan/deno.json --env-file=supabase/functions/.env --allow-net=generativelanguage.googleapis.com --allow-env supabase/functions/_shared/plano/experimentar.ts",
+    "conta": "node scripts/conta.mjs"
   },
   "devDependencies": {
     "deno": "^2.9.6",
     "supabase": "^2.120.0"
+  },
+  "overrides": {
+    "ws@^7": "^7.5.14"
   }
 }

@@ -9,7 +9,7 @@
 | **Domínio** | Treino de musculação (séries e cargas, progressão), treino e dieta montados por IA a partir da avaliação corporal, composição corporal, fotos de progresso, academias por perto e o relatório do ciclo de treino entre aluno, personal e coordenação. |
 | **Usuário-alvo** | O **praticante** de musculação, que usa o app sozinho e só vê os próprios dados. No módulo de relatórios do ciclo entram mais dois papéis: o **personal**, que avalia e assina, e a **coordenação**, que aprova ou devolve. |
 | **Plataformas** | Android (APK pelo EAS Build) e iOS (Expo Go), no Expo **managed workflow**, sem pastas `android/` e `ios/` versionadas. O único módulo nativo que o Expo Go não tem é o MapLibre (mapa no Android), que só roda no APK. |
-| **Grau de offline-first** | **Total no fluxo de treino**: abrir o treino ativo, registrar e desmarcar séries, ver carga anterior e curva de progressão, tirar, ver e apagar fotos, ler o QR do aparelho e abrir o guia do exercício funcionam em modo avião. **Online por decisão**: gerar ou mudar treino e dieta, ler o PDF da avaliação, registrar avaliação e buscar academias. São operações que dependem do servidor ou de serviço externo. |
+| **Grau de offline-first** | **Total no fluxo de treino**: abrir o treino ativo e a dieta já carregada, registrar e desmarcar séries, ver carga anterior e curva de progressão, tirar, ver e apagar fotos, ler o QR do aparelho e abrir o guia do exercício funcionam em modo avião. **Online por decisão**: gerar ou mudar treino e dieta, ler o PDF da avaliação, registrar avaliação e buscar academias. São operações que dependem do servidor ou de serviço externo. |
 | **Recursos nativos** | **Câmera** (foto de progresso em 9:16 e leitor de QR do aparelho), **geolocalização** (academias num raio de 4 km, local da foto e check-in do treino do ciclo), **seletor de documentos** (PDF da avaliação), **autenticação** (Supabase Auth com a sessão cifrada no aparelho) e **háptico**. |
 | **Serviços externos** | Supabase (Postgres, Auth, Storage e Edge Functions), Google Gemini Flash-Lite pelo AI Studio, Cloudflare R2 (arquivos das fotos), OpenStreetMap (Overpass e Nominatim) e ntfy (aviso ao administrador). Todos no plano gratuito. |
 
@@ -56,7 +56,7 @@ Formato: `RFxx — Verbo + objeto + condição`. A coluna **UC** liga cada requi
 | RF25 | App deve gerar a dieta com IA com metas de calorias e macros conferidas por fórmula e refeições com 2 ou 3 opções equivalentes, cujas porções são calculadas pela fórmula | Alta | Praticante | UC27 |
 | RF17 | App deve exibir a dieta ativa: meta diária, macros, orientação e o cardápio do dia, que alterna as opções ao longo da semana e aceita troca manual de opção | Média | Praticante | UC16 |
 | RF26 | App deve aceitar pedido de mudança no treino ou na dieta em texto livre (3 a 500 caracteres) e guardar no perfil o que o pedido ensinou (aparelho que a academia não tem, alimento que a pessoa não come) | Média | Praticante | UC28 |
-| RF27 | App deve colocar o pedido na fila quando a cota da IA acabar e permitir retomá-lo depois | Média | Praticante | UC29 |
+| RF27 | App deve colocar o pedido na fila quando a cota da IA acabar e retomá-lo depois, sozinho ou a pedido | Média | Praticante | UC29 |
 | RF28 | Servidor deve limitar a geração a 8 pedidos por pessoa em 24 h, 2 planos do zero por avaliação e por parte (treino ou dieta) e 5 pedidos de mudança por avaliação e por parte | Alta | Equipe | UC26–UC28 |
 | RF29 | App deve avisar, no treino e na dieta, quando existe avaliação revisada mais nova que a usada no plano ativo, e oferecer gerar o plano de novo | Média | Praticante | UC30 |
 
@@ -73,7 +73,7 @@ Formato: `RFxx — Verbo + objeto + condição`. A coluna **UC** liga cada requi
 
 | ID | Descrição | Prioridade | Ator/Origem | UC |
 |---|---|---|---|---|
-| RF18 | App deve encontrar academias num raio de 4 km a partir da localização atual, em mapa e lista ordenada por distância; se todas as fontes caírem, mostra a última busca guardada, recalculada para a posição atual e com a data dela | Média | Praticante | UC17, UC18 |
+| RF18 | App deve encontrar academias num raio de 4 km a partir da localização atual, em mapa e lista ordenada por distância, sem estúdios, trilhas e outros lugares que não são academia; se todas as fontes caírem, mostra a última busca guardada, recalculada para a posição atual e com a data dela | Média | Praticante | UC17, UC18 |
 | RF19 | App deve sincronizar automaticamente séries, exclusões, fotos pendentes, fotos apagadas e fotos a restaurar ao abrir, ao reconectar e ao voltar ao primeiro plano | Alta | Sistema de Sincronização | UC20–UC22, UC34 |
 | RF20 | App deve mostrar quantos registros estão pendentes e permitir sincronizar manualmente, diferenciando "sem conexão" de "servidor não respondeu" | Média | Praticante | UC19 |
 
@@ -89,7 +89,7 @@ Formato: `RFxx — Verbo + objeto + condição`. A coluna **UC** liga cada requi
 | RF39 | App deve permitir ao personal sem conta entrar com o código que o aluno gerou, recusando código expirado ou revogado | Baixa | Personal | UC42 |
 | RF40 | App deve listar os relatórios de quem está logado (aluno e personal veem os próprios; a coordenação vê todos) e sincronizar a fila de itens do relatório | Baixa | Todos | UC43, UC44 |
 
-> **O módulo de relatórios ainda não persiste.** Ele foi construído na fase "domínio e interface primeiro". Os casos de uso, as regras e as telas estão prontos e testados, mas os repositórios são `Map` em memória com dados de demonstração, e o PDF e a sincronização são simulados. Ligar SQLite e Supabase nele está nas [lacunas](10-implementacao.md#lacunas-e-próximos-passos).
+> **O módulo de relatórios persiste no aparelho e no Supabase.** O aluno abre o ciclo e registra treinos sem rede; a fila sobe quando a conexão volta. As gravações passam por funções do banco (migration `0009`), que conferem quem pede: o aluno não consegue gravar a avaliação nem a assinatura do personal, e só a coordenação aprova. O modo mock continua usando `Map` com dados de demonstração.
 
 ## Requisitos não funcionais (RNF)
 

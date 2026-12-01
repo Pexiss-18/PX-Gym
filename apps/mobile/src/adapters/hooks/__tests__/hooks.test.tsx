@@ -120,7 +120,7 @@ describe("useAcoesRelatorio", () => {
     await act(async () => {
       await result.current.acoes.gerarPdf();
     });
-    expect(result.current.acoes.mensagem).toBe("PDF gerado: memoria://relatorios/ciclo-2.pdf");
+    expect(result.current.acoes.mensagem).toBe("PDF gerado.");
   });
 
   it("devolver com motivo curto é recusado; com motivo, devolve", async () => {

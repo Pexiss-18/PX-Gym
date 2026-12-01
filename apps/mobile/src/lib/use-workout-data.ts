@@ -8,6 +8,7 @@ import {
   type LoadProgressionSummary,
   type WeekActivityDay,
 } from "@px/core";
+import { useAuth } from "@/adapters/hooks/useAuth";
 import { db } from "@/db";
 import { setLogs } from "@/db/schema";
 import { rowToSetLog } from "@/db/set-log-repository";
@@ -19,18 +20,26 @@ import { todayIsoDate } from "./workout";
  * na tela do exercício atualiza progresso/streak em todas as telas.
  */
 
+/** Conta logada; as consultas só trazem as séries dela. */
+function useUserId(): string {
+  return useAuth().sessao?.usuario.id ?? "";
+}
+
 /** Registros de série de hoje, direto do SQLite. */
 export function useTodaySetLogs() {
+  const userId = useUserId();
   const { data } = useLiveQuery(
     db
       .select()
       .from(setLogs)
       .where(
         and(
+          eq(setLogs.userId, userId),
           eq(setLogs.sessionDate, todayIsoDate()),
           ne(setLogs.syncStatus, "deleted"),
         ),
       ),
+    [userId],
   );
   return data ?? [];
 }
@@ -49,11 +58,13 @@ export function useTodayDoneByExercise(): Map<string, number> {
 
 /** Dias distintos com treino registrado — base da streak e da faixa semanal. */
 function useSessionDates(): string[] {
+  const userId = useUserId();
   const { data } = useLiveQuery(
     db
       .selectDistinct({ sessionDate: setLogs.sessionDate })
       .from(setLogs)
-      .where(ne(setLogs.syncStatus, "deleted")),
+      .where(and(eq(setLogs.userId, userId), ne(setLogs.syncStatus, "deleted"))),
+    [userId],
   );
   return useMemo(() => (data ?? []).map((d) => d.sessionDate), [data]);
 }
@@ -75,17 +86,19 @@ export function useWeekActivity(): WeekActivityDay[] {
  * curva, porque o useLiveQuery reexecuta quando o SQLite muda.
  */
 export function useLoadProgression(exerciseId: string): LoadProgressionSummary {
+  const userId = useUserId();
   const { data } = useLiveQuery(
     db
       .select()
       .from(setLogs)
       .where(
         and(
+          eq(setLogs.userId, userId),
           eq(setLogs.exerciseId, exerciseId),
           ne(setLogs.syncStatus, "deleted"),
         ),
       ),
-    [exerciseId],
+    [userId, exerciseId],
   );
   return useMemo(
     () => computeLoadProgression((data ?? []).map(rowToSetLog)),

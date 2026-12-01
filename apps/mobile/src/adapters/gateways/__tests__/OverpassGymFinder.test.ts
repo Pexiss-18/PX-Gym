@@ -10,7 +10,10 @@ function resposta(status: number, body: unknown = {}) {
 const academia = {
   elements: [
     { type: "node", id: 1, lat: -19.925, lon: -43.935, tags: { name: "Academia Volt", "addr:street": "Rua A", "addr:housenumber": "10" } },
-    { type: "way", id: 2, center: { lat: -19.93, lon: -43.94 }, tags: {} },
+    { type: "way", id: 2, center: { lat: -19.93, lon: -43.94 }, tags: { name: "Box CrossFit" } },
+    { type: "way", id: 4, center: { lat: -19.93, lon: -43.94 }, tags: {} },
+    { type: "node", id: 5, lat: -19.93, lon: -43.94, tags: { name: "Studio de Pilates" } },
+    { type: "node", id: 6, lat: -19.93, lon: -43.94, tags: { name: "Trilha da Serra" } },
     { type: "relation", id: 3, tags: { name: "Sem posição" } },
   ],
 };
@@ -23,14 +26,14 @@ beforeEach(() => {
 });
 
 describe("OverpassGymFinder", () => {
-  it("converte a resposta do Overpass em academias do domínio", async () => {
+  it("converte a resposta em academias do domínio e descarta o que não é academia", async () => {
     fetchMock.mockResolvedValueOnce(resposta(200, academia));
 
     const gyms = await new OverpassGymFinder(ENDPOINTS).search(center, 3000);
 
     expect(gyms).toEqual([
       { id: "node/1", name: "Academia Volt", address: "Rua A, 10", location: { latitude: -19.925, longitude: -43.935 } },
-      { id: "way/2", name: "Academia", address: null, location: { latitude: -19.93, longitude: -43.94 } },
+      { id: "way/2", name: "Box CrossFit", address: null, location: { latitude: -19.93, longitude: -43.94 } },
     ]);
   });
 

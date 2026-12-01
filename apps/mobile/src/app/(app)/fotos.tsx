@@ -3,7 +3,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { router, useNavigation } from "expo-router";
 import { DrawerActions } from "expo-router/react-navigation";
 import { Image } from "expo-image";
-import { Camera, ImageIcon, Menu, User } from "lucide-react-native";
+import { ImageIcon, Menu, User } from "lucide-react-native";
 import { colors } from "@px/tokens";
 import { Screen } from "@/components/screen";
 import { BackButton } from "@/components/back-button";
@@ -27,11 +27,13 @@ type FotoDaGaleria = {
 // No modo mock a galeria vive em memória; o módulo do SQLite nem é carregado.
 const useFotos: (userId: string) => FotoDaGaleria[] = MODO_MOCK
   ? useFotosMock
-  : require("@/lib/use-local-data").useProgressPhotos;
+  : // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("@/lib/use-local-data").useProgressPhotos;
 
 const apagarFoto: (id: string) => Promise<unknown> = MODO_MOCK
   ? async (id) => apagarFotoMock(id)
-  : require("@/lib/photos").deleteProgressPhoto;
+  : // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("@/lib/photos").deleteProgressPhoto;
 
 /** Confirmação antes de apagar: a foto sai do aparelho e da nuvem. */
 function confirmarExclusao(foto: FotoDaGaleria) {

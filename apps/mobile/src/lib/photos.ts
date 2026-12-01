@@ -19,6 +19,7 @@ import { DrizzleProgressPhotoRepository } from "@/db/progress-photo-repository";
 import { LocationGatewayExpo } from "@/adapters/gateways/LocationGatewayExpo";
 import { supabase } from "./supabase";
 import { cryptoIds, netInfoConnectivity, systemClock } from "./system";
+import { usuarioAtual } from "./usuario-atual";
 
 /*
  * Composition root das fotos de progresso: arquivo no diretório de documentos
@@ -85,7 +86,7 @@ const expoPhotoFiles: LocalPhotoFiles = {
   },
 };
 
-export const progressPhotoRepository = new DrizzleProgressPhotoRepository(db);
+export const progressPhotoRepository = new DrizzleProgressPhotoRepository(db, usuarioAtual);
 
 const cloud = new R2ProgressPhotoCloud();
 

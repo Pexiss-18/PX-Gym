@@ -12,6 +12,9 @@ export class BusinessRuleError extends DomainError {}
 /** O aparelho não conseguiu dizer onde o usuário está (GPS frio, sem fix, serviço desligado). */
 export class LocationUnavailableError extends DomainError {}
 
+/** O servidor recebeu o registro e o recusou (restrição, formato, permissão): reenviar igual não adianta. */
+export class RecordRejectedError extends DomainError {}
+
 /** Onde a nuvem de fotos encheu: a cota do próprio usuário ou o armazenamento inteiro. */
 export type CloudFullScope = "user" | "global";
 

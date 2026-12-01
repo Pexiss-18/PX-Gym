@@ -18,6 +18,7 @@ export function QuadroAssinatura({
 }) {
   const [tamanho, setTamanho] = useState({ largura: 300, altura: 180 });
   const atual = useRef<Traco[]>(tracos);
+  // eslint-disable-next-line react-hooks/refs -- o gesto precisa do traço mais novo antes do próximo render
   atual.current = tracos;
 
   const ponto = (e: GestureResponderEvent) => ({

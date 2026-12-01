@@ -72,6 +72,21 @@ describe("AuthProvider + useAuth (Context API)", () => {
     expect(result.current.sessao).toBeNull();
   });
 
+  it("troca de senha: atual errada explica, certa conclui", async () => {
+    const { Providers } = montar({ logado: ALUNO });
+    const { result } = await renderHook(() => useAuth(), { wrapper: Providers });
+    await waitFor(() => expect(result.current?.sessao).toBeTruthy());
+
+    let errada: { erro: string | null } = { erro: null };
+    let certa: { erro: string | null } = { erro: "?" };
+    await act(async () => {
+      errada = await result.current.trocarSenha("errada", "novasenha", "novasenha");
+      certa = await result.current.trocarSenha(SENHA_DEMO, "novasenha", "novasenha");
+    });
+    expect(errada.erro).toBe("A senha atual está errada.");
+    expect(certa.erro).toBeNull();
+  });
+
   it("acesso do personal por token", async () => {
     const { Providers } = montar();
     const { result } = await renderHook(() => useAuth(), { wrapper: Providers });
@@ -88,6 +103,19 @@ describe("AuthProvider + useAuth (Context API)", () => {
     });
     expect(result.current.sessao?.usuario).toMatchObject({ nome: "Carla Mendes", papel: "personal" });
     expect(result.current.sessao?.expiraEm).toBeInstanceOf(Date);
+  });
+
+  it("entrar com código sem rede avisa em vez de travar", async () => {
+    const { Providers } = montar({
+      servicosAuth: { acessarViaToken: { execute: jest.fn().mockRejectedValue(new Error("fetch")) } },
+    });
+    const { result } = await renderHook(() => useAuth(), { wrapper: Providers });
+    await waitFor(() => expect(result.current.carregando).toBe(false));
+    let r: { erro: string | null } = { erro: null };
+    await act(async () => {
+      r = await result.current.entrarComToken("ABC234-DEF567");
+    });
+    expect(r.erro).toMatch(/Sem conexão/);
   });
 
   it("cadastrar devolve se o e-mail de confirmação foi enviado", async () => {
@@ -129,6 +157,8 @@ describe("AuthProvider + useAuth (Context API)", () => {
       encerrar: { execute: jest.fn() },
       acessarViaToken: { execute: jest.fn() },
       cadastrar: { execute: jest.fn() },
+      trocarSenha: { execute: jest.fn() },
+      recuperarSenha: { request: jest.fn(), verify: jest.fn(), setPassword: jest.fn(), cancel: jest.fn() },
     };
     await expect(
       renderHook(() => useUsuario(), {

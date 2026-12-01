@@ -12,7 +12,7 @@ Aplicativo de musculação que reúne num só lugar a **evolução corporal**, a
 - **Fotos de progresso** em 9:16, com o local de onde foram tiradas (que fica só no aparelho), visualizador em tela cheia, exclusão e restauração da nuvem (Cloudflare R2)
 - Leitor de QR code dos aparelhos da academia e guia de execução dos exercícios
 - Busca de academias próximas pelo GPS (OpenStreetMap), com a última busca guardada
-- Relatório do ciclo de treino entre aluno, personal e coordenação (regras e telas prontas, dados em memória)
+- Relatório do ciclo de treino entre aluno, personal e coordenação (offline no aparelho, com Supabase e PDF)
 
 ## Estrutura do repositório
 
@@ -60,13 +60,17 @@ Depois, abra [http://localhost:3000](http://localhost:3000).
 ## Testes
 
 ```bash
-cd packages/core && npm test      # 383: domínio e casos de uso
-cd packages/db   && npm test      #  47: adapters Supabase
-cd apps/mobile   && npm test      # 168: SQLite real, gateways, hooks, telas e E2E
+cd packages/core && npm test      # 453: domínio e casos de uso
+cd packages/db   && npm test      #  67: adapters Supabase
+cd apps/mobile   && npm test      # 191: SQLite real, gateways, hooks, telas e E2E
 npm run test:functions            #  59: Edge Functions (Deno)
 ```
 
 `npm run test:coverage` (em `packages/core` e `apps/mobile`) exige no mínimo 80% de cobertura.
+
+## Contas
+
+A conta é criada no próprio app e entra na hora (cadastro aberto no Supabase, sem confirmação de e-mail). Quem administra também pode criar a conta ou redefinir uma senha com `npm run conta -- criar <e-mail>` ou `npm run conta -- senha <e-mail>` (veja o começo de `scripts/conta.mjs`). `npm run conta -- criar <e-mail> coordenacao` cria a conta que aprova relatórios. Quem esquece a senha escolhe outra pelo app, com um código enviado por e-mail (precisa de SMTP próprio no Supabase e do modelo `supabase/templates/recovery.html`).
 
 ## Documentação
 

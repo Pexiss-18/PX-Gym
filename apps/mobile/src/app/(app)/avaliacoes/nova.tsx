@@ -5,6 +5,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { FileText } from "lucide-react-native";
 import { colors } from "@px/tokens";
+import { AiPdfNotice } from "@/components/ai-notice";
 import { Screen } from "@/components/screen";
 import { BackButton } from "@/components/back-button";
 import { GlassCard } from "@/components/glass-card";
@@ -159,6 +160,7 @@ export default function NovaAvaliacaoScreen() {
                 ? "Os campos abaixo foram preenchidos com o que a IA leu. Confira cada número antes de salvar: ela pode errar."
                 : "A IA lê os números e preenche tudo aqui embaixo. Você confere antes de salvar."}
             </Text>
+            <AiPdfNotice className="mt-2" />
             <View className="mt-4">
               <PillButton variant={pdf ? "ghost" : "primary"} onPress={() => void enviarPdf()}>
                 {pdf ? "Enviar outro PDF" : "Enviar PDF"}

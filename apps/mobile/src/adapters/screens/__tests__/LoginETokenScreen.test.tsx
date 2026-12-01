@@ -22,7 +22,7 @@ describe("LoginScreen", () => {
     const { renderizar, sessoes } = montar();
     await renderizar(
       <>
-        <LoginScreen onCriarConta={jest.fn()} onAcessoPersonal={jest.fn()} />
+        <LoginScreen onCriarConta={jest.fn()} onEsqueciSenha={jest.fn()} onAcessoPersonal={jest.fn()} />
         <QuemEsta />
       </>,
     );
@@ -39,7 +39,7 @@ describe("LoginScreen", () => {
     const { renderizar } = montar();
     await renderizar(
       <>
-        <LoginScreen onCriarConta={jest.fn()} onAcessoPersonal={jest.fn()} />
+        <LoginScreen onCriarConta={jest.fn()} onEsqueciSenha={jest.fn()} onAcessoPersonal={jest.fn()} />
         <QuemEsta />
       </>,
     );
@@ -55,7 +55,7 @@ describe("LoginScreen", () => {
     const { renderizar } = montar();
     await renderizar(
       <>
-        <LoginScreen onCriarConta={jest.fn()} onAcessoPersonal={jest.fn()} contasDemo={contas} />
+        <LoginScreen onCriarConta={jest.fn()} onEsqueciSenha={jest.fn()} onAcessoPersonal={jest.fn()} contasDemo={contas} />
         <QuemEsta />
       </>,
     );
@@ -68,13 +68,16 @@ describe("LoginScreen", () => {
   it("sem contas de demo, não mostra os atalhos; links navegam", async () => {
     const criar = jest.fn();
     const token = jest.fn();
+    const esqueci = jest.fn();
     const { renderizar } = montar();
-    await renderizar(<LoginScreen onCriarConta={criar} onAcessoPersonal={token} />);
+    await renderizar(<LoginScreen onCriarConta={criar} onEsqueciSenha={esqueci} onAcessoPersonal={token} />);
     expect(screen.queryByText(/Modo demonstração/)).toBeNull();
     await fireEvent.press(screen.getByText("Criar conta"));
     await fireEvent.press(screen.getByText("Sou personal, tenho um código"));
     expect(criar).toHaveBeenCalled();
     expect(token).toHaveBeenCalled();
+    await fireEvent.press(screen.getByText("Esqueci a senha"));
+    expect(esqueci).toHaveBeenCalled();
   });
 });
 

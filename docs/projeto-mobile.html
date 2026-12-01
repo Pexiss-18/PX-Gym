@@ -382,7 +382,7 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
     </div>
     <div>
       <dt>Data</dt>
-      <dd>Agosto de 2026 · revisado em novembro de 2026</dd>
+      <dd>Agosto de 2026 · revisado em dezembro de 2026</dd>
     </div>
     <div>
       <dt>Stack do app</dt>
@@ -421,7 +421,7 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
   <p>O terceiro é <strong>montar o plano</strong>. Quem treina sozinho raramente sabe dividir os grupos musculares na semana, ou calcular quanta proteína comer para o próprio peso. O app pede o perfil uma vez (objetivo, experiência, dias disponíveis, lesões) e a avaliação corporal, que pode ser digitada ou lida do PDF da bioimpedância. Com isso, a IA monta o treino da semana e a dieta com cardápio. Ela só escolhe exercícios de um catálogo fechado, e as metas de calorias e macros são conferidas por fórmula antes de chegar à tela (seção 7).</p>
   <h3>Público-alvo</h3>
   <p>O usuário final é o <strong>praticante individual de musculação</strong> que acompanha o próprio progresso: treina com regularidade, faz avaliação física periódica (a cada algumas semanas) e quer um plano que acompanhe essa evolução. Ele é o dono de todos os seus dados, e nenhum usuário enxerga dados de outro. Essa decisão aparece diretamente na segurança do backend: todas as tabelas têm Row Level Security ligada com política de dono (<code>auth.uid() = user_id</code>), conforme a seção 4.</p>
-  <p>O app também tem um módulo de <strong>relatório do ciclo de treino</strong>, construído na fase "domínio e interface primeiro". Nele, o aluno registra os treinos do ciclo, o <strong>personal</strong> avalia e assina, e a <strong>coordenação</strong> da academia aprova ou devolve. As regras e as telas desse módulo estão prontas e testadas, mas ele ainda roda com repositórios em memória.</p>
+  <p>O app também tem um módulo de <strong>relatório do ciclo de treino</strong>, construído na fase "domínio e interface primeiro". Nele, o aluno registra os treinos do ciclo, o <strong>personal</strong> avalia e assina, e a <strong>coordenação</strong> da academia aprova ou devolve. As regras e as telas desse módulo estão testadas, e os dados ficam no aparelho e no Supabase. O personal entra sem conta, com um código que o aluno gera, e o relatório aprovado vira PDF.</p>
   <p>Existe ainda uma aplicação web (Next.js) que fala com o mesmo Supabase. Na primeira versão do projeto era por ela que a avaliação em PDF entrava. Hoje o próprio app faz isso, e o web ficou parado (seção 6).</p>
   <h3>Casos de uso principais</h3>
   <p>A coluna "offline" indica o comportamento sem conexão; a justificativa de cada caso está na seção 3.</p>
@@ -452,7 +452,7 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
     </table>
   </div>
   <div class="note">
-    <p><b>Fora de escopo nesta fase.</b> Rede social ou compartilhamento; registro de refeições consumidas (o app mostra a meta e o cardápio, não o que foi comido); edição manual do plano de treino pelo usuário (ajustes passam pelo pedido de mudança); sincronização em segundo plano com o app fechado; e a persistência do relatório do ciclo, que ainda vive em memória.</p>
+    <p><b>Fora de escopo nesta fase.</b> Rede social ou compartilhamento; registro de refeições consumidas (o app mostra a meta e o cardápio, não o que foi comido); edição manual do plano de treino pelo usuário (ajustes passam pelo pedido de mudança); e sincronização em segundo plano com o app fechado.</p>
   </div>
 </section>
 
@@ -560,16 +560,17 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
   </ul>
   <p>Algumas telas <strong>dependem de rede</strong> por natureza, e isso é uma decisão explícita, não um esquecimento. Gerar ou mudar o treino e a dieta, ler o PDF da avaliação e salvar avaliação e perfil dependem do servidor e da IA. <strong>Progresso</strong>, <strong>Avaliações</strong> e <strong>Nutrição</strong> leem dados do Supabase. <strong>Academias por perto</strong> consulta o OpenStreetMap em tempo real. Nesses casos o app não mostra tela vazia nem spinner infinito: cada uma tem estado de erro próprio, com explicação e ação de repetir. As ações que precisam de rede recusam <strong>antes</strong> de tentar, com a mensagem "Sem internet agora". As Academias mostram a última busca guardada, com a data dela.</p>
   <div class="note">
-    <p><b>Critério usado para decidir o que é offline.</b> É offline aquilo que o usuário <strong>produz</strong> ou <strong>precisa durante o treino</strong>, porque perder esse dado é perder o treino. Por isso o plano de treino, que nasce no servidor, tem cópia no aparelho. É online aquilo que nasce em outro lugar e que ele consulta fora da academia (a avaliação, a dieta, o mapa): cachear isso traria complexidade de invalidação sem resolver o problema real.</p>
+    <p><b>Critério usado para decidir o que é offline.</b> É offline aquilo que o usuário <strong>produz</strong> ou <strong>precisa durante o treino</strong>, porque perder esse dado é perder o treino. Por isso o plano de treino, que nasce no servidor, tem cópia no aparelho, e a dieta também, para ser consultada em qualquer lugar. É online aquilo que nasce em outro lugar e que ele consulta fora da academia (a avaliação, o mapa): cachear isso traria complexidade de invalidação sem resolver o problema real.</p>
   </div>
   <h3>Modelagem de dados local</h3>
-  <p>O banco local é um <code>expo-sqlite</code> chamado <code>pxgym.db</code>, acessado pelo <strong>Drizzle ORM</strong> com esquema tipado e migrations versionadas, aplicadas no boot. Três tabelas sustentam o modo offline:</p>
+  <p>O banco local é um <code>expo-sqlite</code> chamado <code>pxgym.db</code>, acessado pelo <strong>Drizzle ORM</strong> com esquema tipado e migrations versionadas, aplicadas no boot. Cinco tabelas sustentam o modo offline:</p>
   <h4><code>set_logs</code> — registros de série</h4>
   <div class="table-wrap">
     <table>
       <thead><tr><th class="col-narrow">Coluna</th><th>Tipo</th><th>Por que precisa estar no aparelho</th></tr></thead>
       <tbody>
         <tr><td><code>id</code></td><td>text (PK)</td><td>UUID gerado no cliente; é o mesmo id usado no Postgres, o que torna o envio idempotente.</td></tr>
+        <tr><td><code>user_id</code></td><td>text · nulo</td><td>Dono da série: duas contas podem usar o mesmo aparelho.</td></tr>
         <tr><td><code>session_date</code></td><td>text</td><td>Dia da sessão no fuso do aparelho; base da sequência de dias, da faixa semanal e do dia sugerido do plano.</td></tr>
         <tr><td><code>exercise_id</code>, <code>exercise_name</code></td><td>text</td><td>Id do catálogo de exercícios. O nome é copiado junto para o histórico continuar legível offline, mesmo que o plano mude.</td></tr>
         <tr><td><code>set_number</code>, <code>target_reps</code></td><td>integer</td><td>Posição da série no exercício e repetições-alvo daquela série.</td></tr>
@@ -577,6 +578,7 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
         <tr><td><code>load_kg</code></td><td>real</td><td>A carga efetivamente usada. É o dado que o app existe para guardar.</td></tr>
         <tr><td><code>completed_at</code></td><td>integer (ms)</td><td>Momento da conclusão; ordena a curva de progressão.</td></tr>
         <tr><td><code>sync_status</code></td><td>text</td><td><code>pending</code> · <code>synced</code> · <code>deleted</code>: é a fila de sincronização (adiante).</td></tr>
+        <tr><td><code>sync_error</code></td><td>text · nulo</td><td>Por que o servidor recusou a série, se recusou.</td></tr>
       </tbody>
     </table>
   </div>
@@ -598,7 +600,7 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
     </table>
   </div>
   <h4><code>workout_plan_cache</code> — cópia do treino ativo</h4>
-  <p>Uma linha por pessoa, com o plano gerado pela IA guardado em JSON. É sobrescrita a cada leitura bem-sucedida do servidor e lida quando não há rede ou o servidor não responde. Não tem fila, porque o app nunca escreve no plano, só o lê.</p>
+  <p>Uma linha por pessoa, com o plano gerado pela IA guardado em JSON. É sobrescrita a cada leitura bem-sucedida do servidor e lida quando não há rede ou o servidor não responde. Não tem fila, porque o app nunca escreve no plano, só o lê. A <code>nutrition_plan_cache</code> faz o mesmo com a dieta ativa, e a <code>ciclos_locais</code> guarda os relatórios do ciclo de cada conta, com o status de envio de cada item.</p>
   <p>A reatividade das telas vem do próprio banco: o SQLite é aberto com <code>enableChangeListener</code>, e as telas consultam por <code>useLiveQuery</code>. Marcar uma série reexecuta as consultas afetadas e atualiza na hora o progresso do exercício, a sequência de dias, a faixa semanal, a curva e o dia sugerido do plano, sem estado global duplicado e sem "puxar para atualizar".</p>
   <h3>Fila de ações</h3>
   <p>Não existe uma tabela separada de "operações pendentes". <strong>A fila é uma coluna da própria linha</strong> (<code>sync_status</code>): o registro que o usuário acabou de criar já é, ao mesmo tempo, o dado que a tela mostra e o item que falta enviar. Isso evita manter duas verdades sobre o mesmo fato e elimina a chance de a fila e o dado divergirem.</p>
@@ -671,7 +673,7 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
     <table>
       <thead><tr><th class="col-narrow">Tabela</th><th>Colunas principais</th><th>Origem e papel</th></tr></thead>
       <tbody>
-        <tr><td><code>auth.users</code></td><td><code>id</code>, <code>email</code>, <code>user_metadata.papel</code></td><td>Gerenciada pelo Supabase Auth. Todas as tabelas do app referenciam esse <code>id</code> com <code>on delete cascade</code>.</td></tr>
+        <tr><td><code>auth.users</code></td><td><code>id</code>, <code>email</code>, <code>app_metadata.papel</code></td><td>Gerenciada pelo Supabase Auth. Todas as tabelas do app referenciam esse <code>id</code> com <code>on delete cascade</code>.</td></tr>
         <tr><td><code>set_logs</code></td><td><code>id</code> (uuid do cliente), <code>user_id</code>, <code>session_date</code>, <code>exercise_id</code>, <code>exercise_name</code>, <code>set_number</code>, <code>target_reps</code>, <code>previous_load_kg</code>, <code>load_kg</code>, <code>completed_at</code></td><td>Espelho remoto da tabela local. Escrita exclusivamente pelo mobile.</td></tr>
         <tr><td><code>progress_photos</code></td><td><code>id</code>, <code>user_id</code>, <code>storage_path</code>, <code>taken_at</code>, <code>note</code></td><td>Metadados da foto; o arquivo vive no R2 em <code>&lt;user_id&gt;/&lt;photo_id&gt;.jpg</code>. Escrita pelo mobile, sem o local.</td></tr>
         <tr><td><code>user_profiles</code></td><td><code>user_id</code>, sexo, nascimento, altura, objetivo, nível, dias por semana, minutos por treino, restrições, regiões sensíveis, exercícios indisponíveis, alimentos que não come</td><td>O perfil que a IA usa. O app grava; as duas listas aprendidas são escritas pelo servidor.</td></tr>
@@ -679,12 +681,13 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
         <tr><td><code>plan_generations</code></td><td><code>id</code>, <code>user_id</code>, <code>assessment_id</code>, <code>part</code>, <code>kind</code>, <code>status</code>, <code>feedback</code>, <code>profile</code> (jsonb), <code>model</code></td><td>Cada pedido à IA. É a fila (<code>queued</code>) e a base dos limites. Só o servidor escreve.</td></tr>
         <tr><td><code>workout_plans</code></td><td><code>id</code>, <code>user_id</code>, <code>assessment_id</code>, <code>name</code>, <code>rationale</code>, <code>days</code> (jsonb), <code>sources</code>, <code>model</code>, <code>active</code></td><td>Treino gerado. No máximo um ativo por pessoa (índice único parcial). Só o servidor escreve.</td></tr>
         <tr><td><code>nutrition_plans</code></td><td><code>id</code>, <code>user_id</code>, <code>assessment_id</code>, <code>calories_target</code>, <code>macros</code>, <code>micros</code>, <code>meals</code> (jsonb), <code>diet_guidance</code>, <code>sources</code>, <code>active</code></td><td>Dieta gerada, com as refeições e suas opções. Vale a ativa mais recente.</td></tr>
+        <tr><td><code>acompanhamentos</code>, <code>ciclos</code>, <code>ciclo_itens</code>, <code>codigos_personal</code></td><td>vínculo aluno e personal; ciclo; treinos, avaliações e assinaturas; hash do código do personal</td><td>Relatório do ciclo. Sem acesso direto: só por funções que conferem quem pede.</td></tr>
         <tr><td><code>photo_storage_reservations</code>, <code>admin_alerts</code></td><td>reserva por foto; último aviso por tipo</td><td>Trava de custo das fotos e controle dos avisos ao administrador. Só o servidor alcança.</td></tr>
         <tr><td>storage: <code>assessments</code></td><td><code>&lt;user_id&gt;/&lt;arquivo&gt;.pdf</code></td><td>Bucket privado dos PDFs de avaliação.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>O esquema é versionado em oito migrations SQL no repositório (<code>supabase/migrations/</code>), o que mantém o banco reproduzível e revisável junto com o código. As escritas que precisam ser atômicas, como "desativar o treino anterior e gravar o novo" ou "reservar espaço sem passar do teto", são <strong>funções no banco</strong> (RPC) que só a <code>service_role</code> pode chamar.</p>
+  <p>O esquema é versionado em nove migrations SQL no repositório (<code>supabase/migrations/</code>), o que mantém o banco reproduzível e revisável junto com o código. As escritas que precisam ser atômicas, como "desativar o treino anterior e gravar o novo" ou "reservar espaço sem passar do teto", são <strong>funções no banco</strong> (RPC) que só a <code>service_role</code> pode chamar.</p>
   <h3>Estratégia de sincronização</h3>
   <p>A sincronização é <strong>por gatilhos, não por intervalo</strong>: nada de polling consumindo bateria. O envio é tentado em quatro momentos:</p>
   <ul>
@@ -772,7 +775,7 @@ pre.code .kw{ color: var(--volt-ink); font-weight: 600; }
   </ul>
   <p>O limite conhecido dessa escolha é o cenário de <strong>dois aparelhos com a mesma conta editando a mesma série</strong>: o último a sincronizar sobrescreve o outro. Como o produto é de uso individual e a sessão de treino acontece num aparelho por vez, o custo de um relógio vetorial ou de uma coluna <code>updated_at</code> com resolução por versão não se justifica hoje. A porta fica aberta, porque a resolução acontece num único ponto do código (o gateway de sincronização).</p>
   <h3>Autenticação e permissões</h3>
-  <p>Sim, o app tem login: <strong>e-mail e senha via Supabase Auth</strong>. A sessão é o que alimenta o guarda de rotas da seção 2, e não existe "modo visitante". O papel da pessoa no relatório do ciclo (aluno, personal ou coordenação) vem do <code>user_metadata</code> da conta; sem papel, vale aluno. O personal sem conta entra com um código que o aluno gera, que expira e pode ser revogado.</p>
+  <p>Sim, o app tem login: <strong>e-mail e senha via Supabase Auth</strong>. A sessão é o que alimenta o guarda de rotas da seção 2, e não existe "modo visitante". O papel da pessoa no relatório do ciclo (aluno, personal ou coordenação) vem do <code>app_metadata</code> da conta, que só o servidor altera; sem papel, vale aluno. A conta é criada no próprio app, cada pessoa troca a própria senha em Configurações, e quem esquece escolhe outra com um código enviado por e-mail. O personal sem conta entra com um código que o aluno gera, que expira e pode ser revogado.</p>
   <p>A persistência da sessão precisou de um cuidado específico. O armazenamento seguro do sistema (Keychain no iOS, Keystore no Android) tem limite prático de cerca de 2 KB por valor, pequeno demais para a sessão do Supabase. A solução implementada é o padrão <strong>LargeSecureStore</strong>: gera-se uma chave AES-256, ela é guardada no armazenamento seguro do sistema, e a sessão é gravada <em>cifrada</em> (AES-CTR) no armazenamento comum. A credencial nunca toca o disco em texto puro. O <em>refresh</em> automático do token só roda com o app em primeiro plano.</p>
   <p>No banco, <strong>todas as tabelas têm Row Level Security habilitada</strong>. As de dados do usuário têm políticas de dono; as de controle (pedidos, treinos, reservas, alertas) só são legíveis pelo dono, ou nem isso, e só o servidor escreve nelas. Nos arquivos, as políticas de Storage comparam a <strong>primeira pasta do caminho</strong> com o identificador do usuário autenticado, de modo que ninguém lê o PDF de outra pessoa mesmo conhecendo o caminho. As fotos no R2 não têm acesso público: o app só alcança um arquivo por uma URL assinada, válida por cinco minutos, que a Edge Function <code>photo-storage</code> emite para a pasta do próprio usuário.</p>
   <pre class="code"><span class="c">-- padrão aplicado às tabelas de dados do usuário</span>
@@ -825,7 +828,7 @@ create policy "assessments_storage_select_own" on storage.objects
     <li><strong>Precisão "balanceada"</strong>, e não a máxima: para um raio de busca de 4 km, a precisão de alguns metros do GPS fino seria desperdício de tempo e bateria.</li>
     <li><strong>Plano B para o fix que não sai.</strong> GPS frio, ambiente fechado ou emulador podem fazer a leitura de posição atual falhar. Nesse caso o app cai na última posição conhecida do sistema, sem limite de idade: para um raio de 4 km ela serve tão bem quanto uma leitura nova, e é melhor que uma tela de erro.</li>
     <li><strong>Fontes de dados sem chave e sem custo, em cadeia.</strong> As academias vêm do OpenStreetMap: primeiro o Overpass principal (o mais completo), depois o Nominatim (o mais estável) e por fim os espelhos do Overpass. A primeira que responder vale. A busca que deu certo fica guardada no aparelho; se todas as fontes caírem, a tela mostra a última busca, recalculada para a posição atual e com a data dela. Um adaptador para a Google Places API está implementado e desligado, pronto para ser ligado se um dia houver faturamento: a tela não muda, só o adaptador.</li>
-    <li><strong>Mapa nativo por plataforma:</strong> Apple Maps no iOS e MapLibre com tiles do OpenStreetMap no Android, resolvidos por extensão de arquivo de plataforma, sem <code>if</code> espalhado pela tela.</li>
+    <li><strong>Mapa nativo por plataforma:</strong> Apple Maps no iOS e MapLibre com tiles vetoriais do OpenStreetMap (OpenFreeMap) no Android, só com ruas e nomes, resolvidos por extensão de arquivo de plataforma, sem <code>if</code> espalhado pela tela.</li>
   </ul>
   <p>Como toda a tela depende de rede e de sensor, ela trata os fracassos separadamente: "não achamos sua localização" e "não deu pra buscar agora" são mensagens diferentes, com ação de repetir.</p>
 </section>
@@ -870,7 +873,7 @@ create policy "assessments_storage_select_own" on storage.objects
       <tbody>
         <tr><td><strong>Domínio</strong><br><code>packages/core</code></td><td>Entidades, objetos de valor, casos de uso, serviços de cálculo e os <em>ports</em>, como <code>SetLogRepository</code>, <code>WorkoutPlanCache</code>, <code>PlanGenerationGateway</code>, <code>CameraGateway</code>, <code>LocationGateway</code>, <code>ConnectivityStatus</code>, <code>Clock</code> e <code>IdGenerator</code>.</td><td>De nada. Não importa React, React Native, Expo, Drizzle nem Supabase; por isso roda em Node puro nos testes.</td></tr>
         <tr><td><strong>Banco local</strong><br><code>mobile/src/db</code></td><td>Esquema Drizzle, migrations e os repositórios que implementam os ports contra o SQLite, além da conversão linha ↔ entidade.</td><td>De componentes ou telas. Nenhuma consulta SQL vive dentro de uma tela.</td></tr>
-        <tr><td><strong>Gateways nativos</strong><br><code>mobile/src/adapters</code></td><td>Câmera (com o recorte), GPS, armazenamento seguro da sessão, última busca de academias, fontes do OpenStreetMap e os repositórios em memória do relatório.</td><td>Da interface: um gateway não desenha nada.</td></tr>
+        <tr><td><strong>Gateways nativos</strong><br><code>mobile/src/adapters</code></td><td>Câmera (com o recorte), GPS, armazenamento seguro da sessão, última busca de academias, fontes do OpenStreetMap os repositórios do relatório e os de memória do modo mock.</td><td>Da interface: um gateway não desenha nada.</td></tr>
         <tr><td><strong>Backend</strong><br><code>packages/db</code></td><td>Cliente Supabase, repositórios, gateway de sincronização, chamadas às Edge Functions e mapeadores.</td><td>De React e da UI; é compartilhado com o app web.</td></tr>
         <tr><td><strong>Composição</strong><br><code>mobile/src/lib</code></td><td>Os <em>composition roots</em> que instanciam cada caso de uso com seus adaptadores concretos e os <em>hooks</em> que ligam isso às telas.</td><td>É o único lugar onde "SQLite" e "Supabase" se encontram na mesma linha.</td></tr>
         <tr><td><strong>Apresentação</strong><br><code>mobile/src/app</code> · <code>components</code></td><td>Telas e componentes visuais: leem por <em>hooks</em> e escrevem chamando casos de uso.</td><td>Não faz consulta SQL, não chama a API do Supabase, não formula regra de progressão.</td></tr>
@@ -897,7 +900,7 @@ create policy "assessments_storage_select_own" on storage.objects
         <text x="350" y="76" text-anchor="middle" font-size="10" fill="oklch(0.45 0.012 264)">entidades e regras</text>
         <text x="350" y="92" text-anchor="middle" font-size="10" fill="oklch(0.45 0.012 264)">casos de uso</text>
         <text x="350" y="108" text-anchor="middle" font-size="10" fill="oklch(0.45 0.012 264)">ports (interfaces)</text>
-        <text x="350" y="132" text-anchor="middle" font-size="9.5" font-weight="500" fill="oklch(0.46 0.135 132)">383 testes</text>
+        <text x="350" y="132" text-anchor="middle" font-size="9.5" font-weight="500" fill="oklch(0.46 0.135 132)">453 testes</text>
 
         <rect x="524" y="30" width="176" height="120" rx="10" fill="oklch(0.988 0.002 264)" stroke="oklch(0.78 0.008 264)" stroke-width="1.2"/>
         <text x="612" y="54" text-anchor="middle" font-size="12" font-weight="600">Infraestrutura</text>
@@ -914,7 +917,7 @@ create policy "assessments_storage_select_own" on storage.objects
     </svg>
     <figcaption><b>Figura 5.</b> Direção das dependências. Nos testes, os adaptadores reais são substituídos por implementações falsas em memória; é o que permite testar sincronização, geração de plano e progressão de carga sem banco, sem rede, sem IA e sem emulador.</figcaption>
   </figure>
-  <p>O ganho prático dessa separação é testabilidade. São <strong>657 testes automatizados</strong>, todos rodando em segundos: 383 no domínio e nos casos de uso (com 95% das linhas cobertas), 47 nos adaptadores do Supabase, 168 no app (repositórios contra SQLite real, gateways, hooks, telas e um fluxo ponta a ponta do relatório) e 59 nas Edge Functions. Eles cobrem o comportamento da sincronização (offline, erro, tombstones, restauração de fotos), o treino do dia, as regras da IA, o relatório do ciclo e as permissões.</p>
+  <p>O ganho prático dessa separação é testabilidade. São <strong>770 testes automatizados</strong>, todos rodando em segundos: 453 no domínio e nos casos de uso (com 95% das linhas cobertas), 67 nos adaptadores do Supabase, 191 no app (repositórios contra SQLite real, gateways, hooks, telas e um fluxo ponta a ponta do relatório) e 59 nas Edge Functions. Eles cobrem o comportamento da sincronização (offline, erro, tombstones, restauração de fotos), o treino do dia, as regras da IA, o relatório do ciclo e as permissões.</p>
   <p>Outra consequência do desenho é o <strong>modo mock</strong>. Com <code>EXPO_PUBLIC_MODO_MOCK=1</code>, o app troca os adaptadores reais por implementações em memória, sem abrir o SQLite nem criar o cliente do Supabase. O login passa a ser por contas de demonstração, e o GPS e as fotos são simulados. É o mesmo domínio e as mesmas telas, sem nenhuma dependência externa: foi assim que a fase "domínio e interface primeiro" foi construída e apresentada. O padrão é o modo real.</p>
   <h3>Gerenciamento de estado de conexão</h3>
   <p>O estado de rede é tratado em <strong>dois níveis diferentes</strong>, de propósito.</p>
@@ -945,7 +948,7 @@ create policy "assessments_storage_select_own" on storage.objects
       </tbody>
     </table>
   </div>
-  <p>Para a cota durar e ninguém abusar, o servidor limita cada pessoa a 8 pedidos em 24 horas, 2 planos do zero por avaliação (para treino e para dieta, separadamente) e 5 pedidos de mudança por avaliação. A leitura de PDF tem limite próprio, de 6 por dia. Os mesmos pré-requisitos (internet, perfil preenchido, avaliação revisada) são conferidos <strong>no aparelho antes</strong> do pedido, para nem gastar a viagem.</p>
+  <p>Para a cota durar e ninguém abusar, o servidor limita cada pessoa a 8 pedidos em 24 horas, 2 planos do zero por avaliação (para treino e para dieta, separadamente) e 5 pedidos de mudança por avaliação. A leitura de PDF tem limite próprio, de 6 por dia. Os mesmos pré-requisitos (internet, perfil preenchido, avaliação revisada) são conferidos <strong>no aparelho antes</strong> do pedido, para nem gastar a viagem. Se a cota acabar, o pedido fica na fila do servidor e o app o retoma sozinho ao abrir ou reconectar, no máximo uma vez a cada 15 minutos.</p>
   <h3>Treino</h3>
   <p>A função <code>generate-plan</code> recebe o pedido, lê o perfil e a avaliação pelo cliente do próprio usuário (sujeito à RLS) e manda para o modelo três coisas. A primeira é o <strong>acervo científico</strong>: 25 artigos resumidos, sobre volume, frequência, proximidade da falha, proteína e déficit calórico, entre outros temas. A segunda é o <strong>catálogo fechado</strong> de 58 exercícios, enviado como <code>enum</code> no esquema da resposta. A terceira são os dados da pessoa, só com números e perfil, sem nome nem e-mail. A resposta passa por <code>ajustarTreino</code>, que:</p>
   <ul>
@@ -971,7 +974,7 @@ create policy "assessments_storage_select_own" on storage.objects
   <h3>Avaliação nova, plano novo</h3>
   <p>Cada plano guarda de qual avaliação veio. Quando chega uma avaliação revisada mais nova que a do plano ativo, as abas Treino e Nutrição mostram o cartão <strong>"Avaliação nova"</strong>, com o botão para atualizar. O cartão nunca gera sozinho, porque cada geração do zero conta no limite.</p>
   <div class="note">
-    <p><b>Estado atual do projeto.</b> Estão implementados: autenticação com sessão cifrada e rotas protegidas; treino e dieta gerados por IA com regras de conferência, pedido de mudança, fila e limites; treino do dia montado do plano e do histórico, disponível offline; registro de série offline com progressão de carga; sincronização por gatilhos com tombstones; avaliação digitada ou lida do PDF; fotos em 9:16 com local, envio diferido ao R2, exclusão e restauração; leitor de QR; guia de execução; busca de academias com fontes em cadeia; painéis de progresso; o relatório do ciclo com regras e telas; e 657 testes automatizados. Os próximos passos são persistir o relatório do ciclo, dar cópia offline à dieta, retomar sozinho os pedidos da fila e testar ponta a ponta em aparelho.</p>
+    <p><b>Estado atual do projeto.</b> Estão implementados: autenticação com sessão cifrada e rotas protegidas; treino e dieta gerados por IA com regras de conferência, pedido de mudança, fila e limites; treino do dia montado do plano e do histórico, disponível offline; registro de série offline com progressão de carga; sincronização por gatilhos com tombstones; avaliação digitada ou lida do PDF; fotos em 9:16 com local, envio diferido ao R2, exclusão e restauração; leitor de QR; guia de execução; busca de academias com fontes em cadeia; painéis de progresso; o relatório do ciclo com persistência, código do personal e PDF; recuperação de senha por código; e 770 testes automatizados. O próximo passo é testar ponta a ponta em aparelho.</p>
   </div>
 </section>
 </html>

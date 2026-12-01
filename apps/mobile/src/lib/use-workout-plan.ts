@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useFocusEffect } from "expo-router";
-import { ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import {
   indiceDoTreinoDeHoje,
@@ -25,6 +25,8 @@ import { toGenerationError, type GenerationError } from "@/components/generation
  */
 
 type PlanState = {
+  /** De quem é este estado: trocou a conta, começa do zero. */
+  userId: string | null;
   status: "loading" | "ready";
   plan: WorkoutPlan | null;
   /** Dia escolhido na aba Treino; null = o dia sugerido pelo histórico. */
@@ -33,7 +35,15 @@ type PlanState = {
   queuedGenerationId: string | null;
 };
 
-let state: PlanState = { status: "loading", plan: null, chosenDay: null, queuedGenerationId: null };
+const VAZIO: PlanState = {
+  userId: null,
+  status: "loading",
+  plan: null,
+  chosenDay: null,
+  queuedGenerationId: null,
+};
+
+let state: PlanState = VAZIO;
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<PlanState>) {
@@ -51,7 +61,8 @@ export function setActivePlan(plan: WorkoutPlan) {
   update({ status: "ready", plan, chosenDay: null, queuedGenerationId: null });
 }
 
-export function setQueuedGeneration(generationId: string | null) {
+export function setQueuedGeneration(generationId: string | null, userId = state.userId) {
+  if (state.userId !== userId) return;
   update({ queuedGenerationId: generationId });
 }
 
@@ -59,15 +70,24 @@ export function chooseDay(index: number | null) {
   update({ chosenDay: index });
 }
 
+/** A fila da IA andou sozinha: busca o treino novo (já com a avaliação de origem). */
+export async function reloadActivePlan(userId: string): Promise<void> {
+  const plan = await loadActiveWorkoutPlanUseCase.execute(userId);
+  if (plan && state.userId === userId) setActivePlan(plan);
+}
+
 /** Treino ativo, recarregado a cada vez que a tela ganha foco. */
 export function useActiveWorkoutPlan(): PlanState {
   const { sessao } = useAuth();
   const userId = sessao?.usuario.id;
-  const current = useSyncExternalStore(subscribe, () => state);
+  const shared = useSyncExternalStore(subscribe, () => state);
+  // Entre a troca de conta e o foco da tela, não mostra o treino da anterior.
+  const current = shared.userId === (userId ?? null) ? shared : VAZIO;
 
   useFocusEffect(
     useCallback(() => {
       if (!userId) return;
+      if (state.userId !== userId) update({ ...VAZIO, userId });
       let active = true;
       loadActiveWorkoutPlanUseCase
         .execute(userId)
@@ -91,7 +111,14 @@ export function useActiveWorkoutPlan(): PlanState {
 
 /** Todas as séries registradas (sem tombstones), ao vivo do SQLite. */
 function useSetLogHistory() {
-  const { data } = useLiveQuery(db.select().from(setLogs).where(ne(setLogs.syncStatus, "deleted")));
+  const userId = useAuth().sessao?.usuario.id ?? "";
+  const { data } = useLiveQuery(
+    db
+      .select()
+      .from(setLogs)
+      .where(and(eq(setLogs.userId, userId), ne(setLogs.syncStatus, "deleted"))),
+    [userId],
+  );
   return useMemo(() => (data ?? []).map(rowToSetLog), [data]);
 }
 

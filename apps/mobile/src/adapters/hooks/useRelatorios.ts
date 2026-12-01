@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { CicloLeitura, CriterioInformado, Resultado } from "@px/core";
+import type { CicloLeitura, CodigoPersonal, CriterioInformado, Resultado } from "@px/core";
 import { useCasosDeUso } from "../context/CasosDeUsoContext";
 import { useUsuario } from "./useAuth";
 import type { EstadoEnvio } from "./useAtividades";
@@ -41,10 +41,13 @@ export function useRelatorio(cicloId: string) {
 
   useEffect(() => {
     let ativo = true;
-    casos.consultarRelatorio.execute({ usuario, cicloId }).then((r) => {
-      if (!ativo) return;
-      setConsulta(r.ok ? { estado: "pronto", dados: r.valor } : { estado: "erro", mensagem: r.erro.mensagem });
-    });
+    casos.consultarRelatorio
+      .execute({ usuario, cicloId })
+      .then((r) => {
+        if (!ativo) return;
+        setConsulta(r.ok ? { estado: "pronto", dados: r.valor } : { estado: "erro", mensagem: r.erro.mensagem });
+      })
+      .catch(() => ativo && setConsulta({ estado: "erro", mensagem: "Não foi possível carregar o relatório." }));
     return () => {
       ativo = false;
     };
@@ -106,7 +109,7 @@ export function useAcoesRelatorio(cicloId: string) {
     aprovar: () => rodar(() => casos.aprovarRelatorio.execute(base), () => "Relatório aprovado."),
     devolver: (motivo: string) =>
       rodar(() => casos.devolverRelatorio.execute({ ...base, motivo }), () => "Relatório devolvido ao aluno."),
-    gerarPdf: () => rodar(() => casos.gerarPdf.execute(base), ({ uri }) => `PDF gerado: ${uri}`),
+    gerarPdf: () => rodar(() => casos.gerarPdf.execute(base), () => "PDF gerado."),
     sincronizar: () =>
       rodar(
         async () => ({ ok: true as const, valor: await casos.sincronizarFila.execute() }),
@@ -117,5 +120,72 @@ export function useAcoesRelatorio(cicloId: string) {
               ? `${r.enviados} enviados, ${r.falhas} com erro (tentaremos de novo).`
               : `${r.enviados} ${r.enviados === 1 ? "item enviado" : "itens enviados"} — tudo sincronizado.`,
       ),
+  };
+}
+
+/** Abre um ciclo novo; devolve o id ou null (com a mensagem em `erro`). */
+export function useAbrirCiclo() {
+  const { casos, notificarMudanca } = useCasosDeUso();
+  const usuario = useUsuario();
+  const [estado, setEstado] = useState<EstadoEnvio>("idle");
+  const [erro, setErro] = useState<string | null>(null);
+
+  const abrir = useCallback(
+    async (dados: {
+      titulo: string;
+      personalNome: string;
+      academia: string;
+      inicio: string;
+      fim: string;
+      horasMinimas: number;
+    }): Promise<string | null> => {
+      setEstado("salvando");
+      setErro(null);
+      const r = await casos.abrirCiclo.execute({ usuario, ...dados });
+      if (!r.ok) {
+        setEstado("erro");
+        setErro(r.erro.mensagem);
+        return null;
+      }
+      setEstado("salvo");
+      notificarMudanca();
+      return r.valor.cicloId;
+    },
+    [casos, usuario, notificarMudanca],
+  );
+
+  return { estado, erro, abrir };
+}
+
+/** Código com que o personal entra sem conta. Só aparece logo depois de gerado. */
+export function useCodigoPersonal(cicloId: string) {
+  const { casos } = useCasosDeUso();
+  const usuario = useUsuario();
+  const [codigo, setCodigo] = useState<CodigoPersonal | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [mensagem, setMensagem] = useState<string | null>(null);
+
+  async function rodar<T>(acao: () => Promise<Resultado<T>>, aoDar: (valor: T) => void) {
+    setOcupado(true);
+    setErro(null);
+    setMensagem(null);
+    const r = await acao();
+    setOcupado(false);
+    if (r.ok) aoDar(r.valor);
+    else setErro(r.erro.mensagem);
+  }
+
+  return {
+    codigo,
+    ocupado,
+    erro,
+    mensagem,
+    emitir: () => rodar(() => casos.codigoPersonal.emitir({ usuario, cicloId }), setCodigo),
+    revogar: () =>
+      rodar(() => casos.codigoPersonal.revogar({ usuario, cicloId }), () => {
+        setCodigo(null);
+        setMensagem("Código cancelado.");
+      }),
   };
 }

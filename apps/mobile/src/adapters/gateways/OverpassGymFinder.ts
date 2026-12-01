@@ -1,4 +1,4 @@
-import type { GeoPoint, Gym, NearbyGymsFinder } from "@px/core";
+import { ehAcademia, type GeoPoint, type Gym, type NearbyGymsFinder } from "@px/core";
 import { fetchComTimeout } from "./fetch-com-timeout";
 
 /*
@@ -39,7 +39,7 @@ export class OverpassGymFinder implements NearbyGymsFinder {
         nwr["leisure"="fitness_centre"]${around};
         nwr["amenity"="gym"]${around};
       );
-      out center 40;
+      out center 80;
     `;
 
     const failures: string[] = [];
@@ -61,7 +61,7 @@ export class OverpassGymFinder implements NearbyGymsFinder {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           // Política de uso do Overpass: cliente identificado (sem isso, 406).
-          "User-Agent": "PxGYM/0.1 (app fitness pessoal)",
+          "User-Agent": "PxGYM/1.0 (app fitness pessoal)",
           Accept: "application/json",
         },
         body: `data=${encodeURIComponent(query)}`,
@@ -75,6 +75,7 @@ export class OverpassGymFinder implements NearbyGymsFinder {
 
 function toGyms(data: OverpassResponse): Gym[] {
   return (data.elements ?? [])
+    .filter((el) => ehAcademia({ name: el.tags?.name, tags: el.tags }))
     .map((el) => {
       const lat = el.lat ?? el.center?.lat;
       const lon = el.lon ?? el.center?.lon;

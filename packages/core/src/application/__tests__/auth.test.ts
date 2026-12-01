@@ -1,4 +1,4 @@
-import { SignUpUseCase } from "../use-cases/auth";
+import { ChangePasswordUseCase, RecoverPasswordUseCase, SignUpUseCase } from "../use-cases/auth";
 import { AutenticarUsuarioUseCase } from "../use-cases/autenticar-usuario";
 import { EncerrarSessaoUseCase, RestaurarSessaoUseCase } from "../use-cases/gerenciar-sessao";
 import { SessionStorageFake } from "../../testing/fakes-ciclo";
@@ -156,5 +156,67 @@ describe("SignUpUseCase", () => {
       status: "rejected",
       reason: "email-taken",
     });
+  });
+});
+
+describe("ChangePasswordUseCase", () => {
+  const OK = { email: "a@b.co", current: "antiga1", next: "novasenha", confirmation: "novasenha" };
+
+  it("troca a senha", async () => {
+    const auth = new FakeAuthGateway();
+    expect(await new ChangePasswordUseCase(auth).execute(OK)).toEqual({ status: "changed" });
+    expect(auth.calls).toEqual([{ op: "changePassword", email: "a@b.co" }]);
+  });
+
+  it.each([
+    [{ current: "" }, "missing-password"],
+    [{ next: "123", confirmation: "123" }, "password-too-short"],
+    [{ confirmation: "outra-coisa" }, "password-mismatch"],
+    [{ next: "antiga1", confirmation: "antiga1" }, "same-password"],
+  ])("recusa %j sem ir à rede", async (mudanca, reason) => {
+    const auth = new FakeAuthGateway();
+    expect(await new ChangePasswordUseCase(auth).execute({ ...OK, ...mudanca })).toEqual({ status: "rejected", reason });
+    expect(auth.calls).toHaveLength(0);
+  });
+
+  it("senha atual errada volta do provedor", async () => {
+    const auth = new FakeAuthGateway();
+    auth.changePasswordOutcome = { ok: false, reason: "invalid-credentials" };
+    expect(await new ChangePasswordUseCase(auth).execute(OK)).toEqual({ status: "rejected", reason: "invalid-credentials" });
+  });
+});
+
+describe("RecoverPasswordUseCase", () => {
+  const montar = () => {
+    const auth = new FakeAuthGateway();
+    return { auth, useCase: new RecoverPasswordUseCase(auth) };
+  };
+
+  it("pede, confere e troca", async () => {
+    const { auth, useCase } = montar();
+    expect(await useCase.request(" Ana@B.co ")).toEqual({ status: "ok" });
+    expect(await useCase.verify("ana@b.co", " 123 456 ")).toEqual({ status: "ok" });
+    expect(await useCase.setPassword("novasenha", "novasenha")).toEqual({ status: "ok" });
+    expect(auth.newPassword).toBe("novasenha");
+    expect(auth.calls.map((c) => [c.op, c.email])).toEqual([["requestReset", "ana@b.co"], ["verifyCode", "ana@b.co"]]);
+  });
+
+  it("recusa o que dá pra recusar sem ir à rede", async () => {
+    const { auth, useCase } = montar();
+    expect(await useCase.request("x")).toEqual({ status: "rejected", reason: "invalid-email" });
+    expect(await useCase.verify("x", "123456")).toEqual({ status: "rejected", reason: "invalid-email" });
+    expect(await useCase.verify("a@b.co", "12ab")).toEqual({ status: "rejected", reason: "invalid-code" });
+    expect(await useCase.setPassword("123", "123")).toEqual({ status: "rejected", reason: "password-too-short" });
+    expect(await useCase.setPassword("novasenha", "outra")).toEqual({ status: "rejected", reason: "password-mismatch" });
+    expect(auth.calls).toHaveLength(0);
+    expect(auth.newPassword).toBeNull();
+  });
+
+  it("código errado volta do provedor; desistir encerra a sessão aberta pelo código", async () => {
+    const { auth, useCase } = montar();
+    auth.recoveryOutcome = { ok: false, reason: "invalid-code" };
+    expect(await useCase.verify("a@b.co", "000000")).toEqual({ status: "rejected", reason: "invalid-code" });
+    await useCase.cancel();
+    expect(auth.signedOut).toBe(true);
   });
 });

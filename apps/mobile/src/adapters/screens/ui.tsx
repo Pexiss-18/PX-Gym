@@ -40,16 +40,16 @@ export function Tela({
 }>) {
   // Sem SafeAreaProvider (testes) cai pra zero em vez de quebrar.
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0 };
-  const teclado = useKeyboardAwareScroll();
+  const { scrollRef, scrollProps, espaco } = useKeyboardAwareScroll();
   return (
     <View style={styles.tela}>
       <ScrollView
-        ref={teclado.scrollRef}
+        ref={scrollRef}
         contentContainerStyle={[
           styles.conteudo,
           { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
         ]}
-        {...teclado.scrollProps}
+        {...scrollProps}
       >
         <View style={styles.topo}>
           {onVoltar ? (
@@ -72,7 +72,7 @@ export function Tela({
           {acaoTopo}
         </View>
         {children}
-        {teclado.espaco > 0 ? <View style={{ height: teclado.espaco }} /> : null}
+        {espaco > 0 ? <View style={{ height: espaco }} /> : null}
       </ScrollView>
     </View>
   );

@@ -32,7 +32,7 @@ export function AcessoTokenScreen({ onVoltar }: { onVoltar: () => void }) {
           onChangeText={setCodigo}
           autoCapitalize="characters"
           autoCorrect={false}
-          placeholder="EX.: CARLA-2026"
+          placeholder="EX.: ABC234-DEF567"
         />
         {erro ? <Aviso tipo="erro" texto={erro} /> : null}
         <Botao titulo="Acessar" carregando={enviando} desabilitado={!codigo.trim()} onPress={() => void enviar()} />

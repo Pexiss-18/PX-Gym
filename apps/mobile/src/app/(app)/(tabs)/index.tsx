@@ -21,7 +21,8 @@ import {
   useTodayDoneByExercise,
   useWeekActivity,
 } from "@/lib/use-workout-data";
-import { useAssessments, useBodyMetrics, useLatestPlan } from "@/lib/remote";
+import { useAssessments, useBodyMetrics } from "@/lib/remote";
+import { useLatestPlan } from "@/lib/use-diet-plan";
 
 function formatShortDate(date: Date): string {
   return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
@@ -214,7 +215,7 @@ function InicioScreen() {
                 ? "Carregando…"
                 : metrics.status === "error"
                   ? "Sem conexão com o servidor."
-                  : "Envie o PDF da sua avaliação no Px GYM web pra acompanhar peso, gordura e músculo por aqui."}
+                  : "Registre sua primeira avaliação em Avaliações pra acompanhar peso, gordura e músculo por aqui."}
             </Text>
           )}
         </GlassCard>
@@ -311,7 +312,7 @@ function InicioScreen() {
                 ? "Carregando…"
                 : plan.status === "error"
                   ? "Sem conexão com o servidor."
-                  : "Seu plano aparece aqui depois que a primeira avaliação for processada no Px GYM web."}
+                  : "Seu plano aparece aqui depois que você gerar a dieta na aba Nutrição."}
             </Text>
           )}
         </GlassCard>

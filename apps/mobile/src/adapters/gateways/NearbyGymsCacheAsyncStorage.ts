@@ -1,7 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { NearbyGymsCache, NearbyGymsSnapshot } from "@px/core";
 
-export const CHAVE_ACADEMIAS = "pxgym.academias.ultima-busca";
+/** v2: a busca guardada antes do filtro tinha pilates e trilhas. */
+export const CHAVE_ACADEMIAS = "pxgym.academias.ultima-busca.v2";
 
 /**
  * Última busca de academias no AsyncStorage do aparelho. É um cache: o que

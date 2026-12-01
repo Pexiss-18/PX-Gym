@@ -8,7 +8,7 @@
 |---|---|---|
 | **Visitante** | Pessoa | Abre o app sem sessão. Só alcança Entrar, Criar conta e Entrar com código. |
 | **Praticante (aluno)** | Pessoa, **herda de Visitante** | Visitante com sessão válida. É o dono de todos os dados de treino, avaliação, planos e fotos. No relatório do ciclo, o papel dele é `aluno`. Herda os casos de uso de autenticação: o `Stack.Protected` esconde login e cadastro enquanto a sessão existe, e eles voltam ao sair da conta. |
-| **Personal** | Pessoa | Acompanha o aluno no relatório do ciclo: avalia e assina. Entra com conta própria (papel `personal` no `user_metadata`) ou, sem conta, pelo código que o aluno gerou. |
+| **Personal** | Pessoa | Acompanha o aluno no relatório do ciclo: avalia e assina. Entra com conta própria (papel `personal` no `app_metadata`) ou, sem conta, pelo código que o aluno gerou. |
 | **Coordenação** | Pessoa | Aprova ou devolve o relatório assinado. Vê os relatórios de todos. |
 | **Sistema de Sincronização** | Ator de tempo / background | O hook `useWorkoutSync`, disparado ao abrir a área logada, na reconexão (NetInfo) e na volta ao primeiro plano (AppState). |
 | **Supabase** | Sistema externo | Auth, Postgres, Storage (PDF da avaliação) e Edge Functions (`generate-plan`, `extract-assessment`, `photo-storage`). |
@@ -221,10 +221,11 @@ UC44 Consultar relatórios                   (todos)
 |---|---|
 | **Ator** | Visitante |
 | **Pré-condição** | Sem sessão salva no aparelho. |
-| **Fluxo principal** | 1. Visitante informa e-mail e senha e toca "Entrar". 2. `AutenticarUsuarioUseCase` valida o formato do e-mail e a presença de senha. 3. `AuthGateway` (Supabase Auth) autentica e devolve a `Sessao` já traduzida para o domínio, com o papel lido do `user_metadata`. 4. A sessão é guardada pelo `SessionStorage` (Keychain/Keystore) e o `Stack.Protected` troca para a área logada. |
+| **Fluxo principal** | 1. Visitante informa e-mail e senha e toca "Entrar". 2. `AutenticarUsuarioUseCase` valida o formato do e-mail e a presença de senha. 3. `AuthGateway` (Supabase Auth) autentica e devolve a `Sessao` já traduzida para o domínio, com o papel lido do `app_metadata`. 4. A sessão é guardada pelo `SessionStorage` (Keychain/Keystore) e o `Stack.Protected` troca para a área logada. |
 | **Alternativo A1 — dado inválido** | Em 2, e-mail malformado ou senha vazia: a mensagem aparece **sem ida à rede**. |
 | **Alternativo A2 — credencial recusada** | Em 3, "E-mail ou senha inválidos." ou "Confirme seu e-mail pelo link que enviamos". |
 | **Alternativo A3 — sem rede** | Em 3, o provedor não responde (modo avião, DNS, projeto pausado): "Sem conexão com o servidor. Confira sua internet…". O app **não** culpa a senha. |
+| **Alternativo A4 — esqueceu a senha** | 1. Toca "Esqueci a senha" e informa o e-mail. 2. `RecoverPasswordUseCase` pede o código; a resposta é a mesma com ou sem conta. 3. Digita o código do e-mail. 4. Escolhe a senha nova; a conta sai de todos os aparelhos. Código errado ou vencido: mensagem e opção de pedir outro. Sair no meio encerra a sessão aberta pelo código. |
 | **Pós-condição** | Sessão persistida; as próximas aberturas entram direto pelo `RestaurarSessaoUseCase`, inclusive offline (RF04). |
 
 ### UC02 — Criar conta
@@ -234,8 +235,8 @@ UC44 Consultar relatórios                   (todos)
 | **Ator** | Visitante |
 | **Pré-condição** | Sem sessão. |
 | **Fluxo principal** | 1. Informa e-mail, senha e confirmação. 2. `SignUpUseCase` valida e-mail, tamanho mínimo (6) e igualdade das senhas. 3. `AuthGateway` cria a conta. 4. Com sessão imediata, entra na área logada. |
-| **Alternativo A1 — confirmação de e-mail** | Em 4, o projeto exige confirmação: a conta nasce sem sessão; o app mostra "Enviamos um link de confirmação" e para de carregar. |
-| **Alternativo A2 — recusa** | E-mail já cadastrado, senha fraca, limite de tentativas ou sem rede: mensagem específica. |
+| **Alternativo A1 — confirmação de e-mail** | Em 4, se o projeto exigir confirmação (hoje desligada): a conta nasce sem sessão; o app mostra "Enviamos um link de confirmação" e para de carregar. |
+| **Alternativo A2 — recusa** | E-mail já cadastrado, senha fraca, limite de tentativas ou sem rede: mensagem específica. Se o cadastro for fechado no painel (`signup_disabled`): "O cadastro está fechado. Peça sua conta a quem administra o Px GYM." |
 | **Pós-condição** | Conta criada no Supabase Auth. |
 
 ### UC05 — Executar treino do dia
@@ -315,7 +316,7 @@ UC44 Consultar relatórios                   (todos)
 | **Gatilhos** | Montagem da área logada, NetInfo anuncia conexão, app volta ao primeiro plano ou botão "Sincronizar agora". Uma trava impede duas rodadas simultâneas, e chamadas paralelas da parte de fotos compartilham a mesma rodada. |
 | **Fluxo principal** | 1. `SyncPendingSetLogsUseCase` consulta `ConnectivityStatus`. 2. Lê pendentes e tombstones de séries. 3. `upsert` dos pendentes (`onConflict: id`) e marca `synced`. 4. UC21: `delete` remoto dos tombstones (filtrando por `user_id`) e só então apaga localmente. 5. UC22: `SyncPendingPhotosUseCase` remove na nuvem as fotos apagadas e depois envia as pendentes. 6. UC34: `RestoreProgressPhotosUseCase` baixa as fotos que estão na nuvem e o aparelho não conhece. |
 | **Alternativo A1 — offline** | Em 1, resultado `offline` sem nenhuma requisição. |
-| **Alternativo A2 — backend recusa** | Em 3 ou 4, resultado `error`; o que não foi confirmado permanece `pending` ou tombstone. Em 5 e 6, cada foto falha sozinha e as outras seguem. |
+| **Alternativo A2 — backend recusa** | Em 3 ou 4, resultado `error`; o que não foi confirmado permanece `pending` ou tombstone. Se em 3 o servidor recusa um registro, o lote é reenviado linha a linha e só o recusado fica `pending`. Em 5 e 6, cada foto falha sozinha e as outras seguem. |
 | **Alternativo A3 — nuvem cheia** | Em 5, a `photo-storage` responde 507: os envios param na hora (os próximos também seriam recusados), as fotos seguem `pending` e o administrador recebe o aviso pelo ntfy. |
 | **Pós-condição** | SQLite, Postgres e R2 convergem; Configurações mostra "Tudo sincronizado com a nuvem". |
 

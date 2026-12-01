@@ -1,6 +1,8 @@
 import { geoPoint } from "@px/core";
 import type {
   AuthGateway,
+  AuthStepOutcome,
+  ChangePasswordOutcome,
   ConnectivityStatus,
   GeoPoint,
   LocationGateway,
@@ -34,6 +36,8 @@ export const USUARIOS_DEMO: Record<string, UsuarioAutenticado> = {
 
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
+export const CODIGO_DEMO = "123456";
+
 /**
  * Stub de autenticação: três contas fixas (aluno, personal, coordenação),
  * todas com a senha de demonstração. Devolve sessões válidas sem Supabase.
@@ -56,6 +60,28 @@ export class AuthGatewayStub implements AuthGateway {
     return USUARIOS_DEMO[email]
       ? { ok: false, reason: "email-taken" }
       : { ok: true, needsConfirmation: true };
+  }
+
+  /** As contas do stub são fixas: confere a senha e não grava a nova. */
+  async changePassword(_email: string, current: string): Promise<ChangePasswordOutcome> {
+    await espera(this.latenciaMs);
+    return current === SENHA_DEMO ? { ok: true } : { ok: false, reason: "invalid-credentials" };
+  }
+
+  /** Sem e-mail de verdade: o código de demonstração é fixo. */
+  async requestPasswordReset(): Promise<AuthStepOutcome> {
+    await espera(this.latenciaMs);
+    return { ok: true };
+  }
+
+  async verifyRecoveryCode(_email: string, code: string): Promise<AuthStepOutcome> {
+    await espera(this.latenciaMs);
+    return code === CODIGO_DEMO ? { ok: true } : { ok: false, reason: "invalid-code" };
+  }
+
+  async setRecoveredPassword(): Promise<AuthStepOutcome> {
+    await espera(this.latenciaMs);
+    return { ok: true };
   }
 
   async signOut(): Promise<void> {}

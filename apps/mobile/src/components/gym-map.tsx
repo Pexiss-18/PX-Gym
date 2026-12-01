@@ -23,6 +23,8 @@ export function GymMap({
         longitudeDelta: 0.045,
       }}
       showsUserLocation
+      // só as academias da busca: sem lojas, estúdios e parques do Apple Maps
+      showsPointsOfInterests={false}
     >
       {gyms.map((gymItem) => (
         <Marker

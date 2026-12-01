@@ -220,7 +220,7 @@ sequenceDiagram
     else dados válidos
         C ->> A: signIn(email normalizado, senha)
         alt aceito
-            A -->> C: {ok, sessao (papel do user_metadata)}
+            A -->> C: {ok, sessao (papel do app_metadata)}
             C ->> S: salvar(sessao)
             C -->> Ctx: autenticado(sessao)
             Note over Root: a sessão muda e o grupo (app) monta

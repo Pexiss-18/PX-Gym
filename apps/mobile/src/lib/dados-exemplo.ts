@@ -42,7 +42,7 @@ function arredondar(kg: number, passo: number): number {
 // (sequência de 5 dias contando com hoje).
 const SESSOES = [56, 52, 49, 45, 42, 38, 35, 31, 28, 24, 21, 17, 14, 10, 7, 4, 3, 2, 1];
 
-function seriesDeExemplo() {
+function seriesDeExemplo(userId: string) {
   const linhas: (typeof setLogs.$inferInsert)[] = [];
 
   for (const exercicio of todayWorkout.exercises) {
@@ -58,6 +58,7 @@ function seriesDeExemplo() {
         const carga = arredondar(inicio + (serie.previousLoadKg - inicio) * progresso, passo);
         linhas.push({
           id: idDeExemplo(),
+          userId,
           sessionDate: data,
           exerciseId: exercicio.id,
           exerciseName: exercicio.name,
@@ -81,6 +82,7 @@ function seriesDeExemplo() {
     for (const serie of series) {
       linhas.push({
         id: idDeExemplo(),
+        userId,
         sessionDate: hoje,
         exerciseId: exercicio.id,
         exerciseName: exercicio.name,
@@ -163,7 +165,7 @@ export type ResultadoExemplo = { series: number; nuvem: "ok" | "falhou"; mensage
 /** Grava as séries no aparelho e as avaliações/dieta no Supabase. */
 export async function carregarDadosDeExemplo(userId: string): Promise<ResultadoExemplo> {
   await removerDadosDeExemplo(userId);
-  const linhas = seriesDeExemplo();
+  const linhas = seriesDeExemplo(userId);
   // Em lotes: o SQLite limita a quantidade de parâmetros por comando.
   for (let i = 0; i < linhas.length; i += 50) {
     await db.insert(setLogs).values(linhas.slice(i, i + 50));

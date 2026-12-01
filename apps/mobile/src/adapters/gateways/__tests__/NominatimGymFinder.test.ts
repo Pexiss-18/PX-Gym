@@ -15,7 +15,9 @@ const fitness = [
     name: "RW Fitness",
     address: { road: "Rua A", house_number: "100" },
   },
-  { osm_type: "way", osm_id: 20, lat: "-19.9300", lon: "-43.9400", name: "", address: {} },
+  { osm_type: "way", osm_id: 20, lat: "-19.9300", lon: "-43.9400", name: "Academia Corpo", address: {} },
+  { osm_type: "node", osm_id: 40, lat: "-19.9300", lon: "-43.9400", name: "Studio Alfa", extratags: { sport: "pilates" } },
+  { osm_type: "way", osm_id: 50, lat: "-19.9300", lon: "-43.9400", name: "" },
 ];
 const gym = [
   { osm_type: "node", osm_id: 10, lat: "-19.9250", lon: "-43.9360", name: "RW Fitness" },
@@ -37,7 +39,7 @@ describe("NominatimGymFinder", () => {
 
     expect(gyms).toEqual([
       { id: "node/10", name: "RW Fitness", address: "Rua A, 100", location: { latitude: -19.925, longitude: -43.936 } },
-      { id: "way/20", name: "Academia", address: null, location: { latitude: -19.93, longitude: -43.94 } },
+      { id: "way/20", name: "Academia Corpo", address: null, location: { latitude: -19.93, longitude: -43.94 } },
       { id: "node/30", name: "Box CrossFit", address: "Rua B", location: { latitude: -19.91, longitude: -43.93 } },
     ]);
     const consultas = fetchMock.mock.calls.map(([url]) => new URL(url).searchParams.get("q"));

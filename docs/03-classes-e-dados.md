@@ -15,7 +15,7 @@ A skill pede quatro atributos de controle em toda entidade sincronizável. O Px 
 | `deleted_at` (soft delete) | **Sim, como estado**: `syncStatus = "deleted"` (tombstone) em séries **e** fotos | Mesmo efeito do `deleted_at`: a linha não some antes de o servidor confirmar. Um enum evita um segundo campo para o mesmo fato. |
 | `sync_status` | **Sim**: `pending · synced · deleted` | O estado `error` da skill é **transitório** no treino e nas fotos: vira o resultado `error` do caso de uso de sync e a linha continua `pending` (ver [§5](05-estados.md)). No relatório do ciclo, `error` **é persistido** (`StatusSincronizacao`), porque a fila precisa mostrar o que falhou. |
 
-Planos, perfil e avaliações não têm controle de sync: nascem no servidor (ou são gravados direto nele) e o app só lê. A exceção é o treino ativo, que tem uma **cópia de leitura** no aparelho (`workout_plan_cache`), sem fila: ela é sobrescrita a cada leitura bem-sucedida.
+Planos, perfil e avaliações não têm controle de sync: nascem no servidor (ou são gravados direto nele) e o app só lê. As exceções são o treino e a dieta ativos, que têm uma **cópia de leitura** no aparelho (`workout_plan_cache` e `nutrition_plan_cache`), sem fila: ela é sobrescrita a cada leitura bem-sucedida.
 
 ## Diagrama de classes
 
@@ -323,7 +323,7 @@ classDiagram
 - `PhotoLocation` é estereotipado "só no aparelho": o mapper remoto não o envia, e `RestoreProgressPhotosUseCase` reconstrói a foto com `location: null`.
 - `Recorte` é o resultado de `recorteRetrato(largura, altura)`, o maior retângulo 9:16 centralizado. O `CameraGatewayExpo` o aplica antes de redimensionar para 1080×1920 (`FORMATO_FOTO_PROGRESSO`).
 - `CloudStorageFullError` é o 507 da `photo-storage` traduzido para o domínio. É ele que faz o sync de fotos parar de tentar na mesma rodada.
-- `Usuario` não é classe do domínio: é a identidade do Supabase Auth, presente como `userId` nas entidades. O domínio vê só a `Sessao` traduzida pelo `SupabaseAuthGateway` (`paraSessao`), com o papel lido do `user_metadata` (sem papel, vale `aluno`).
+- `Usuario` não é classe do domínio: é a identidade do Supabase Auth, presente como `userId` nas entidades. O domínio vê só a `Sessao` traduzida pelo `SupabaseAuthGateway` (`paraSessao`), com o papel lido do `app_metadata`, que só o servidor altera (sem papel, vale `aluno`).
 
 ### 3.c Relatório do ciclo de treino
 
@@ -468,7 +468,8 @@ O `CicloAvaliacao` é o único lugar que conhece as invariantes do relatório. R
 | `Workout` / `Exercise` | Não: montado em memória a cada render | Não | Read model derivado do plano e do histórico de séries. O catálogo de exercícios vive na Edge Function (`_shared/plano/exercicios.ts`, 58 exercícios), e o guia de execução no app. |
 | `TrainingProfile` | Não | Sim: `user_profiles` | Lido e gravado direto no Supabase pela tela de perfil. As listas aprendidas são escritas pela Edge Function. |
 | `BodyAssessment` | Não | Sim: `body_assessments` e PDF no bucket `assessments` | Gravada pelo app (`createManual`) depois de conferida, e lida sob demanda (refetch no foco). |
-| `NutritionPlan` | Não | Sim: `nutrition_plans` (a ativa mais recente vale) | Gerada no servidor; lida sob demanda. |
+| `CicloAvaliacao` | Sim: `ciclos_locais` (um JSON por ciclo e conta) | Sim: `ciclos`, `ciclo_itens` e `acompanhamentos`, só por funções | Cada item (treino, avaliação, assinatura) tem dono e sobe pela fila; `mesclarCiclo` junta o remoto com o pendente. Aprovar e devolver exigem rede. |
+| `NutritionPlan` | Cópia de leitura: `nutrition_plan_cache` (uma linha por pessoa, dieta em JSON) | Sim: `nutrition_plans` (a ativa mais recente vale) | Gerada no servidor; a cópia é sobrescrita a cada leitura online e usada quando não há rede. |
 | Pedido de geração | Não (o id da fila fica em memória) | Sim: `plan_generations` | Só o servidor escreve. É a fila (`queued`) e a base dos limites. |
 | `Gym` / `NearbyGym` | Última busca no **AsyncStorage** (`NearbyGymsSnapshot`) | Não (Overpass e Nominatim em tempo real) | A posição da busca não sai do aparelho (RNF04). |
 | `Sessao` | Sim: a sessão do Supabase cifrada (LargeSecureStore) e a `Sessao` do domínio no SecureStore, com uma chave por modo (real ou mock) | Sim: `auth.users` | Fonte da verdade: Supabase Auth. O cache local permite abrir o app offline. |
@@ -485,6 +486,7 @@ Regra de conversão aplicada: composição 1-N vira FK no lado "muitos" quando a
 erDiagram
     SET_LOGS {
         text id PK "UUID gerado no cliente"
+        text user_id "dono; nulo só nas séries antigas"
         text session_date "AAAA-MM-DD no fuso do aparelho"
         text exercise_id "id do catálogo"
         text exercise_name "cópia, histórico legível offline"
@@ -494,6 +496,7 @@ erDiagram
         real load_kg
         integer completed_at "epoch ms"
         text sync_status "pending | synced | deleted"
+        text sync_error "motivo da recusa"
     }
     PROGRESS_PHOTOS {
         text id PK "UUID do cliente"
@@ -512,11 +515,22 @@ erDiagram
         text payload "WorkoutPlan em JSON"
         integer updated_at "epoch ms"
     }
+    CICLOS_LOCAIS {
+        text dono PK
+        text id PK
+        text payload "CicloJson, com o status de cada item"
+    }
+    NUTRITION_PLAN_CACHE {
+        text user_id PK
+        text plan_id
+        text payload "NutritionPlan em JSON"
+        integer updated_at "epoch ms"
+    }
 ```
 
-Índices: `set_logs(session_date)`, `set_logs(exercise_id, completed_at)`, `set_logs(sync_status)`, `progress_photos(user_id, taken_at)` e `progress_photos(sync_status)`, um por consulta real da interface. As migrations ficam em `apps/mobile/drizzle/` (`0000` séries, `0001` fotos, `0002` local da foto, `0003` cópia do treino) e são aplicadas no boot por `useMigrations`, antes de qualquer tela tocar o banco. No modo mock, o banco nem é aberto.
+Índices: `set_logs(session_date)`, `set_logs(exercise_id, completed_at)`, `set_logs(sync_status)`, `progress_photos(user_id, taken_at)` e `progress_photos(sync_status)`, um por consulta real da interface. As migrations ficam em `apps/mobile/drizzle/` (`0000` séries, `0001` fotos, `0002` local da foto, `0003` cópia do treino, `0004` dono das séries, motivo da recusa e cópia da dieta, `0005` relatórios do ciclo) e são aplicadas no boot por `useMigrations`, antes de qualquer tela tocar o banco. No modo mock, o banco nem é aberto.
 
-As tabelas locais não têm relação entre si nem com `auth.users`: o app só guarda dados de quem está logado. A `set_logs` local não tem `user_id`; o gateway de sync o acrescenta no envio (`toSetLogRow(log, userId)`).
+As tabelas locais não têm relação entre si nem com `auth.users`: cada linha leva o `user_id` do dono, e as consultas e o sync filtram pela conta logada, porque duas contas podem usar o mesmo aparelho. As séries gravadas antes da migration `0004` passam para a primeira conta que sincronizar.
 
 ### Schema remoto — Supabase / Postgres (`supabase/migrations/`)
 
@@ -675,6 +689,7 @@ Toda tabela remota tem RLS ligada. O app usa só a chave anônima, e é a RLS qu
 | `user_profiles` | ✔ | ✔ | ✔ | — | `auth.uid() = user_id` |
 | `plan_generations` | ✔ | — | — | — | Só leitura do dono; escrita só pela `generate-plan` |
 | `workout_plans` | ✔ | — | — | — | Só leitura do dono; escrita só pela RPC |
+| `acompanhamentos`, `ciclos`, `ciclo_itens`, `codigos_personal` | — | — | — | — | RLS ligada **sem** políticas: só as funções da migration `0009`, que conferem o papel (aluno pelo JWT, coordenação pelo `app_metadata`, personal pelo código) |
 | `photo_storage_reservations`, `admin_alerts` | — | — | — | — | RLS ligada **sem** políticas: só a `service_role` alcança |
 | storage `assessments` | ✔ | ✔ | — | ✔ | `(storage.foldername(name))[1] = auth.uid()::text` |
 | R2 `px-gym-fotos` | — | — | — | — | Bucket privado; o acesso só existe por URL assinada (5 min) que a `photo-storage` emite para a pasta do próprio JWT |

@@ -180,9 +180,9 @@ flowchart LR
 | UC36/UC37 Avaliar e autoavaliar | `AvaliacaoScreen` | `CicloAvaliacaoRepository`, `Clock` | `AvaliarDesempenhoUseCase`, `RealizarAutoAvaliacaoUseCase` | `Avaliacao`, `Criterio` |
 | UC38 Assinar | `AssinaturaScreen` + `QuadroAssinatura` | `CicloAvaliacaoRepository`, `Clock` | `AssinarRelatorioUseCase` | `Assinatura`, `RegistroAssinatura` |
 | UC39/UC40 Aprovar e devolver | `RelatorioScreen` + `useAcoesRelatorio` | `CicloAvaliacaoRepository`, `Clock` | `AprovarRelatorioUseCase`, `DevolverRelatorioUseCase`, `RegraDevolucaoService` | `CicloAvaliacao`, `Devolucao` |
-| UC41 Gerar PDF | `RelatorioScreen` | `PdfGateway` (simulado), `AcompanhamentoRepository` | `GerarPdfUseCase`, `RegraGeracaoPdfService` | `CicloAvaliacao` |
+| UC41 Gerar PDF | `RelatorioScreen` | `PdfGateway` (`PdfGatewayExpo`), `AcompanhamentoRepository` | `GerarPdfUseCase`, `RegraGeracaoPdfService` | `CicloAvaliacao` |
 | UC42 Código do personal | `AcessoTokenScreen` | `TokenPersonalRepository`, `AcompanhamentoRepository`, `SessionStorage` | `AcessarViaTokenUseCase` | `TokenPersonal`, `Sessao` |
-| UC43/UC44 Relatórios | `HistoricoRelatoriosScreen` + `useHistoricoRelatorios` | `CicloAvaliacaoRepository`, `SincronizacaoGateway` (simulado) | `ListarRelatoriosUseCase`, `ConsultarRelatorioUseCase`, `SincronizarFilaUseCase` | `CicloAvaliacao` |
+| UC43/UC44 Relatórios | `HistoricoRelatoriosScreen` + `useHistoricoRelatorios` | `CicloAvaliacaoRepository`, `SincronizacaoGateway` (`SincronizacaoGatewaySupabase`) | `ListarRelatoriosUseCase`, `ConsultarRelatorioUseCase`, `SincronizarFilaUseCase` | `CicloAvaliacao` |
 
 ## Desvios conscientes
 
@@ -190,4 +190,4 @@ flowchart LR
 - **UC06 sem use case.** `parseExerciseId` (regex + catálogo do guia) está na tela; a tela do exercício resolve de qual dia do plano é o exercício (`useWorkoutWithExercise`). Se o QR ganhar regra (ex.: aparelho de uma academia específica), a validação vai para um `OpenExerciseByQrUseCase`.
 - **UC16 sem use case.** A dieta é leitura. O rodízio de opções da semana (`weekly-menu.ts`) é regra de apresentação, com teste próprio, e por isso mora na lib do app, não no domínio.
 - **Perfil e avaliação leem do repositório direto na tela de carga.** `PerfilTreinoScreen` chama `trainingProfileRepository.get` para preencher o formulário. A escrita passa pelo use case (que tem as regras); a leitura simples não ganha nada com um.
-- **Relatório do ciclo com repositórios em memória.** Os boundaries de saída do relatório são implementações `Map` e gateways simulados (PDF e sincronização). O desenho é o mesmo do resto do app; trocar por SQLite e Supabase não toca use case nem tela.
+- **Relatório do ciclo.** Os boundaries de saída são `CicloRepositorySincronizado` (SQLite + Supabase), `AcompanhamentosSincronizados`, `SincronizacaoGatewaySupabase` e `PdfGatewayExpo`. No modo mock, `Map` e gateways simulados atrás dos mesmos ports: a troca não tocou use case.

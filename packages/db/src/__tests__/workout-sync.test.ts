@@ -1,4 +1,4 @@
-import { Load, SetLog } from "@px/core";
+import { Load, RecordRejectedError, SetLog } from "@px/core";
 import type { PxSupabaseClient } from "../client";
 import { SupabaseWorkoutSyncGateway } from "../repositories/workout-sync";
 
@@ -8,7 +8,7 @@ type Call = { table: string; op: string; args: unknown[] };
  * Client falso só com a superfície que o gateway usa: from().upsert() e
  * from().delete().in().eq(). Registra as chamadas e devolve `error` se pedido.
  */
-function fakeClient(error: { message: string } | null = null) {
+function fakeClient(error: { message: string; code?: string } | null = null) {
   const calls: Call[] = [];
   const client = {
     from(table: string) {
@@ -79,6 +79,22 @@ describe("SupabaseWorkoutSyncGateway", () => {
         ],
       },
     ]);
+  });
+
+  it.each(["23514", "22P02", "42501"])("recusa do Postgres (%s) vira RecordRejectedError", async (code) => {
+    const { client } = fakeClient({ message: "recusado", code });
+
+    await expect(
+      new SupabaseWorkoutSyncGateway(client, "user-1").pushSetLogs([log]),
+    ).rejects.toBeInstanceOf(RecordRejectedError);
+  });
+
+  it.each([undefined, "", "PGRST301", "57014"])("rede, sessão vencida e timeout (%s) não são recusa", async (code) => {
+    const { client } = fakeClient({ message: "falhou", code });
+
+    await expect(
+      new SupabaseWorkoutSyncGateway(client, "user-1").pushSetLogs([log]),
+    ).rejects.not.toBeInstanceOf(RecordRejectedError);
   });
 
   it("não chama a rede com lote vazio", async () => {

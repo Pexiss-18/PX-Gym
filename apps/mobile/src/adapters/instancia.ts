@@ -1,6 +1,7 @@
 import type { LocationGateway } from "@px/core";
 import { SupabaseAuthGateway } from "@px/db";
 import { MODO_MOCK } from "@/lib/modo";
+import { criarRelatoriosReais } from "@/lib/relatorios";
 import { supabase } from "@/lib/supabase";
 import { cryptoIds, systemClock } from "@/lib/system";
 import {
@@ -16,8 +17,8 @@ import type { ContaDemo } from "./screens/LoginScreen";
 export { MODO_MOCK };
 
 /*
- * O login é o real do Supabase; os relatórios do ciclo ainda vivem em Map.
- * Com EXPO_PUBLIC_MODO_MOCK=1 o login passa a usar o AuthGatewayStub.
+ * Login e relatórios do ciclo são os reais (Supabase e SQLite). Com
+ * EXPO_PUBLIC_MODO_MOCK=1, login por stub e relatórios em Map.
  */
 export const composicao = criarComposicao({
   clock: systemClock,
@@ -26,6 +27,7 @@ export const composicao = criarComposicao({
   // restaurada no modo real, onde o Supabase recusa o id e nada carrega.
   sessoes: new SessionStorageSecureStore(MODO_MOCK ? CHAVE_SESSAO : CHAVE_SESSAO_REAL),
   auth: MODO_MOCK ? undefined : new SupabaseAuthGateway(supabase),
+  relatorios: MODO_MOCK ? undefined : criarRelatoriosReais(),
 });
 
 /** GPS do check-in: simulado no modo mock, o do aparelho fora dele. */

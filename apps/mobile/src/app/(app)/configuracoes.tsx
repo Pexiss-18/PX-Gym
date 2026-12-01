@@ -3,11 +3,12 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { useNavigation } from "expo-router";
 import { DrawerActions } from "expo-router/react-navigation";
 import Constants from "expo-constants";
-import { LogOut, Menu, RefreshCw } from "lucide-react-native";
+import { KeyRound, LogOut, Menu, RefreshCw } from "lucide-react-native";
 import { colors } from "@px/tokens";
 import { Screen } from "@/components/screen";
 import { BackButton } from "@/components/back-button";
 import { GlassCard } from "@/components/glass-card";
+import { Field } from "@/components/field";
 import { PillButton } from "@/components/pill-button";
 import { useAuth } from "@/adapters/hooks/useAuth";
 import { trySyncPhotos } from "@/lib/photos";
@@ -110,6 +111,7 @@ export default function ConfiguracoesScreen() {
                 {sessao?.usuario.email}
               </Text>
             </View>
+            <TrocarSenha />
             <Pressable
               onPress={confirmSignOut}
               className="mt-1 flex-row items-center gap-3 rounded-px-md p-3.5 active:bg-glass-fill"
@@ -137,6 +139,10 @@ export default function ConfiguracoesScreen() {
             ) : (
               <View className="gap-2">
                 <SyncRow label="Séries aguardando envio" count={pending.sets} />
+                <SyncRow
+                  label="Destas, recusadas pelo servidor"
+                  count={pending.rejected}
+                />
                 <SyncRow
                   label="Remoções aguardando envio"
                   count={pending.removals}
@@ -188,6 +194,87 @@ export default function ConfiguracoesScreen() {
         </View>
       </View>
     </Screen>
+  );
+}
+
+/** Troca da senha: é assim que a senha provisória vira a da pessoa. */
+function TrocarSenha() {
+  const { trocarSenha } = useAuth();
+  const [aberto, setAberto] = useState(false);
+  const [atual, setAtual] = useState("");
+  const [nova, setNova] = useState("");
+  const [confirmacao, setConfirmacao] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [trocada, setTrocada] = useState(false);
+
+  async function salvar() {
+    if (salvando) return;
+    setSalvando(true);
+    setErro(null);
+    try {
+      const r = await trocarSenha(atual, nova, confirmacao);
+      if (r.erro) {
+        setErro(r.erro);
+        return;
+      }
+      setAtual("");
+      setNova("");
+      setConfirmacao("");
+      setAberto(false);
+      setTrocada(true);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <View>
+      <Pressable
+        onPress={() => {
+          setAberto((v) => !v);
+          setErro(null);
+          setTrocada(false);
+        }}
+        accessibilityRole="button"
+        className="flex-row items-center gap-3 rounded-px-md p-3.5 active:bg-glass-fill"
+      >
+        <KeyRound size={18} color={colors.paperForeground} />
+        <Text className="font-sans-medium text-sm text-paper">Trocar senha</Text>
+      </Pressable>
+      {trocada ? (
+        <Text className="px-3.5 pb-2 font-sans text-xs text-volt">Senha trocada.</Text>
+      ) : null}
+      {aberto ? (
+        <View className="gap-3 p-3.5">
+          <Field
+            label="Senha atual"
+            value={atual}
+            onChangeText={setAtual}
+            secureTextEntry
+            autoComplete="current-password"
+          />
+          <Field
+            label="Senha nova"
+            value={nova}
+            onChangeText={setNova}
+            secureTextEntry
+            autoComplete="new-password"
+          />
+          <Field
+            label="Confirmar senha nova"
+            value={confirmacao}
+            onChangeText={setConfirmacao}
+            secureTextEntry
+            autoComplete="new-password"
+          />
+          {erro ? <Text className="font-sans text-sm text-protein">{erro}</Text> : null}
+          <PillButton loading={salvando} onPress={() => void salvar()}>
+            Salvar senha nova
+          </PillButton>
+        </View>
+      ) : null}
+    </View>
   );
 }
 

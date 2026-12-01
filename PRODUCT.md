@@ -35,7 +35,7 @@ Implementado (no ar, com dados reais):
 - Treino e dieta gerados pela IA (Gemini, em Edge Functions), com pedido de mudança em texto livre, fila quando a cota acaba e limites diários; dieta com cardápio da semana.
 - Fotos de progresso em 9:16, com local só no aparelho, envio diferido ao Cloudflare R2, exclusão e restauração.
 - Academias por perto (OpenStreetMap) com mapa e lista.
-- Relatório do ciclo de treino (aluno, personal, coordenação) com regras e telas prontas, mas dados em memória.
+- Relatório do ciclo de treino (aluno, personal, coordenação) com dados no aparelho e no Supabase e PDF.
 
 Restrições:
 - Orçamento zero: só serviços com plano gratuito e sem cartão para uso (Gemini Flash-Lite, Supabase, R2 com trava de custo, OpenStreetMap).
@@ -47,7 +47,7 @@ Nome do produto: **Px GYM**. Tema escuro com acento "volt" (verde-limão vibrant
 
 ## Evidence on Hand
 
-O app roda com dados reais no Supabase e foi testado em emulador Android (APK) e em iPhone (Expo Go). Há 657 testes automatizados. Não existe ainda pesquisa formal com usuários nem métrica de uso.
+O app roda com dados reais no Supabase e foi testado em emulador Android (APK) e em iPhone (Expo Go). Há 770 testes automatizados. Não existe ainda pesquisa formal com usuários nem métrica de uso.
 
 ## Product Principles
 

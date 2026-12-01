@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Share, StyleSheet, Text, View } from "react-native";
 import { DESCRICAO_FAIXA, type AvaliacaoLeitura, type CicloLeitura } from "@px/core";
 import { colors, spacing } from "@px/tokens";
 import { useUsuario } from "../hooks/useAuth";
-import { useAcoesRelatorio, useRelatorio } from "../hooks/useRelatorios";
+import { useAcoesRelatorio, useCodigoPersonal, useRelatorio } from "../hooks/useRelatorios";
 import { Rubrica } from "./Rubrica";
 import { ROTULO_SYNC, TOM_STATUS, dataBr, horas, pendentesDeEnvio } from "./formato";
 import {
@@ -184,6 +184,8 @@ function Conteudo({
         ) : null}
       </View>
 
+      {souAluno && ciclo.status !== "aprovado" ? <AcessoDoPersonal cicloId={ciclo.id} /> : null}
+
       {abertoParaAssinar && ciclo.pendenciasParaAssinar.length > 0 && meuPapelAssina ? (
         <Cartao>
           <Text style={ui.textoForte}>Antes de assinar</Text>
@@ -250,6 +252,50 @@ function Conteudo({
   );
 }
 
+/** O aluno gera o código com que o personal avalia e assina, sem conta. */
+function AcessoDoPersonal({ cicloId }: { cicloId: string }) {
+  const acesso = useCodigoPersonal(cicloId);
+  const { codigo } = acesso;
+  return (
+    <Cartao>
+      <Text style={ui.textoForte}>Acesso do personal</Text>
+      {codigo ? (
+        <>
+          <Text style={styles.codigo} selectable accessibilityLabel="Código do personal">
+            {codigo.codigo}
+          </Text>
+          <Text style={ui.textoFraco}>
+            Vale até {codigo.expiraEm.toLocaleDateString("pt-BR")}. Ele entra em “Sou personal, tenho um código”. Guarde:
+            o código não aparece de novo.
+          </Text>
+          <Botao
+            titulo="Enviar código"
+            variante="secundario"
+            onPress={() =>
+              void Share.share({
+                message: `Código do Px GYM pra avaliar meu ciclo: ${codigo.codigo}\nNo app, toque em "Sou personal, tenho um código".`,
+              })
+            }
+          />
+        </>
+      ) : (
+        <Text style={ui.textoFraco}>
+          Gere um código pra seu personal avaliar e assinar, sem precisar de conta. Um código novo cancela o anterior.
+        </Text>
+      )}
+      {acesso.erro ? <Aviso tipo="erro" texto={acesso.erro} /> : null}
+      {acesso.mensagem ? <Aviso tipo="sucesso" texto={acesso.mensagem} /> : null}
+      <Botao
+        titulo={codigo ? "Gerar outro código" : "Gerar código do personal"}
+        variante="secundario"
+        carregando={acesso.ocupado}
+        onPress={() => void acesso.emitir()}
+      />
+      <Botao titulo="Cancelar acesso do personal" variante="perigo" desabilitado={acesso.ocupado} onPress={() => void acesso.revogar()} />
+    </Cartao>
+  );
+}
+
 function BlocoAvaliacao({ avaliacao, vazio }: { avaliacao: AvaliacaoLeitura | null; vazio: string }) {
   if (!avaliacao) return <Text style={ui.textoFraco}>{vazio}</Text>;
   return (
@@ -284,5 +330,6 @@ const styles = StyleSheet.create({
   },
   assinatura: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 6 },
   rubrica: { width: 90, height: 36, backgroundColor: "#ffffff", borderRadius: 6, overflow: "hidden" },
+  codigo: { color: colors.voltLime, fontSize: 22, fontFamily: fontes.mono, textAlign: "center", paddingVertical: spacing.xs },
   media: { color: colors.voltLime, fontSize: 16, fontFamily: fontes.mono },
 });

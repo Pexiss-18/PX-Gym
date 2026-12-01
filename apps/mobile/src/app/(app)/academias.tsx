@@ -67,6 +67,7 @@ export default function AcademiasScreen() {
 
   // Abrir a tela só consulta a permissão; o diálogo do sistema espera o toque.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- busca ao abrir; o estado inicial já é "searching"
     void search(false);
   }, [search]);
 

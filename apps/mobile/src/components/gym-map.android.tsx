@@ -1,27 +1,14 @@
 import { Text, View } from "react-native";
-import type { StyleSpecification } from "@maplibre/maplibre-react-native";
 import { colors } from "@px/tokens";
 import type { GeoPoint, NearbyGym } from "@px/core";
+import { GYM_MAP_STYLE } from "./gym-map-style";
 
 /**
- * Mapa das academias — versão Android: MapLibre com tiles raster do
- * OpenStreetMap (mesma fonte da busca Overpass), sem chave e sem billing.
- * A conta Google Cloud do projeto está sem faturamento, então o Google Maps
- * renderizaria um mapa em branco no APK.
+ * Mapa das academias — versão Android: MapLibre com tiles vetoriais do
+ * OpenStreetMap (OpenFreeMap), sem chave e sem billing. A conta Google Cloud
+ * do projeto está sem faturamento, então o Google Maps renderizaria um mapa
+ * em branco no APK.
  */
-const OSM_STYLE: StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution: "© OpenStreetMap contributors",
-      maxzoom: 19,
-    },
-  },
-  layers: [{ id: "osm", type: "raster", source: "osm" }],
-};
 
 /*
  * O MapLibre é módulo nativo: existe no APK, não no Expo Go. Importado no
@@ -34,6 +21,7 @@ let maplibre: MapLibre | null | undefined;
 function carregarMapLibre(): MapLibre | null {
   if (maplibre === undefined) {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       maplibre = require("@maplibre/maplibre-react-native") as MapLibre;
     } catch {
       maplibre = null;
@@ -61,7 +49,7 @@ export function GymMap({
   }
   const { Camera, Map, Marker, UserLocation } = ml;
   return (
-    <Map style={{ flex: 1 }} mapStyle={OSM_STYLE}>
+    <Map style={{ flex: 1 }} mapStyle={GYM_MAP_STYLE}>
       <Camera
         initialViewState={{
           center: [center.longitude, center.latitude],

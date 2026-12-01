@@ -1,11 +1,12 @@
 import type { BodyAssessment } from "../../domain/entities/body-assessment";
 import type { NutritionPlan } from "../../domain/entities/nutrition-plan";
 import { BusinessRuleError } from "../../domain/errors";
-import { GenerateDietPlanUseCase } from "../use-cases/diet-plan";
+import { GenerateDietPlanUseCase, LoadActiveNutritionPlanUseCase } from "../use-cases/diet-plan";
 import {
   FakeConnectivity,
   FakePlanGenerationGateway,
   InMemoryAssessments,
+  InMemoryNutritionPlans,
   InMemoryTrainingProfiles,
 } from "../../testing/fakes";
 
@@ -48,19 +49,21 @@ async function deps(opts: { online?: boolean; perfil?: boolean; avaliacoes?: Bod
     opts.avaliacoes ?? [avaliacao("antiga", "2026-10-01"), avaliacao("nova", "2026-11-10"), avaliacao("pendente", "2026-11-12", "pending_review")],
   );
   const gateway = new FakePlanGenerationGateway();
-  const useCase = new GenerateDietPlanUseCase(assessments, profiles, gateway, new FakeConnectivity(opts.online ?? true));
-  return { gateway, useCase };
+  const cache = new InMemoryNutritionPlans();
+  const useCase = new GenerateDietPlanUseCase(assessments, profiles, gateway, cache, new FakeConnectivity(opts.online ?? true));
+  return { gateway, cache, useCase };
 }
 
 describe("GenerateDietPlanUseCase", () => {
   it("gera a partir da avaliação revisada mais recente", async () => {
-    const { gateway, useCase } = await deps();
+    const { gateway, cache, useCase } = await deps();
     gateway.respostasDieta.push({ status: "done", plan: DIETA });
 
     const r = await useCase.generate("user-1");
 
     expect(r).toEqual({ ok: true, valor: { status: "done", plan: DIETA } });
     expect(gateway.pedidos).toEqual([{ assessmentId: "nova" }]);
+    expect(await cache.latestForUser("user-1")).toEqual(DIETA);
   });
 
   it("cota da IA esgotada: devolve o pedido na fila", async () => {
@@ -126,5 +129,48 @@ describe("GenerateDietPlanUseCase", () => {
       ok: false,
       erro: { tipo: "regra-de-negocio", mensagem: "Limite de pedidos do dia atingido. Tente amanhã." },
     });
+  });
+});
+
+describe("LoadActiveNutritionPlanUseCase", () => {
+  function setup(online: boolean) {
+    const remote = new InMemoryNutritionPlans();
+    const cache = new InMemoryNutritionPlans();
+    const useCase = new LoadActiveNutritionPlanUseCase(remote, cache, new FakeConnectivity(online));
+    return { remote, cache, useCase };
+  }
+
+  it("com internet, busca a dieta e atualiza o que está no aparelho", async () => {
+    const { remote, cache, useCase } = setup(true);
+    await remote.put(DIETA);
+    await cache.put({ ...DIETA, id: "velha" });
+
+    expect(await useCase.execute("user-1")).toEqual(DIETA);
+    expect(await cache.latestForUser("user-1")).toEqual(DIETA);
+  });
+
+  it("sem internet, usa a dieta guardada", async () => {
+    const { cache, useCase } = setup(false);
+    await cache.put(DIETA);
+    expect(await useCase.execute("user-1")).toEqual(DIETA);
+  });
+
+  it("servidor fora do ar: usa a guardada; sem cópia, avisa a falha", async () => {
+    const { remote, cache, useCase } = setup(true);
+    remote.latestForUser = () => Promise.reject(new Error("timeout"));
+    await expect(useCase.execute("user-1")).rejects.toThrow("timeout");
+    await cache.put(DIETA);
+    expect(await useCase.execute("user-1")).toEqual(DIETA);
+  });
+
+  it("sem internet e sem cópia não vira 'você não tem dieta'", async () => {
+    await expect(setup(false).useCase.execute("user-1")).rejects.toThrow("Sem internet");
+  });
+
+  it("servidor diz que não há dieta: limpa a guardada", async () => {
+    const { cache, useCase } = setup(true);
+    await cache.put(DIETA);
+    expect(await useCase.execute("user-1")).toBeNull();
+    expect(await cache.latestForUser("user-1")).toBeNull();
   });
 });

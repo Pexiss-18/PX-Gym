@@ -27,6 +27,29 @@ export interface TokenPersonalRepository {
   salvar(token: TokenPersonal): Promise<void>;
 }
 
+export type NovoCiclo = {
+  titulo: string;
+  personalNome: string;
+  academia: string;
+  /** AAAA-MM-DD */
+  inicio: string;
+  /** AAAA-MM-DD */
+  fim: string;
+  horasMinimas: number;
+  horasPeriodo: number;
+};
+
+/** Código do personal recém-gerado: só aparece aqui, o servidor guarda o hash. */
+export type CodigoPersonal = { codigo: string; expiraEm: Date };
+
+/** O que o aluno faz com o próprio acompanhamento, sempre no servidor. */
+export interface AcompanhamentoGateway {
+  /** Abre o ciclo (e o acompanhamento dele) e devolve o id. */
+  abrirCiclo(aluno: { id: string; nome: string }, novo: NovoCiclo): Promise<string>;
+  emitirCodigo(acompanhamentoId: string): Promise<CodigoPersonal>;
+  revogarCodigo(acompanhamentoId: string): Promise<void>;
+}
+
 /** Guarda a sessão no aparelho (Keychain/Keystore via expo-secure-store). */
 export interface SessionStorage {
   salvar(sessao: Sessao): Promise<void>;
