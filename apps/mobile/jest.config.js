@@ -76,6 +76,9 @@ module.exports = {
         "^react$": pkgDir("react"),
         "^react/(.*)$": `${pkgDir("react")}/$1`,
         "^test-renderer$": pkgDir("test-renderer"),
+        // O jest-expo resolve pela condição "react-native", que aponta pro
+        // build ESM do lucide; o Jest roda CommonJS, então usa o build CJS.
+        "^lucide-react-native$": require.resolve("lucide-react-native", { paths: [__dirname] }),
       },
     },
   ],

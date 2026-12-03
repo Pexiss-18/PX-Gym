@@ -2,6 +2,7 @@ import {
   AbrirCicloUseCase,
   AcessarViaTokenUseCase,
   AprovarRelatorioUseCase,
+  AtualizarNomeUseCase,
   AssinarRelatorioUseCase,
   AutenticarUsuarioUseCase,
   AvaliarDesempenhoUseCase,
@@ -59,6 +60,7 @@ export type ServicosAuth = {
   cadastrar: Pick<SignUpUseCase, "execute">;
   trocarSenha: Pick<ChangePasswordUseCase, "execute">;
   recuperarSenha: Pick<RecoverPasswordUseCase, "request" | "verify" | "setPassword" | "cancel">;
+  atualizarNome: Pick<AtualizarNomeUseCase, "execute">;
 };
 
 export type CasosDeUso = {
@@ -122,12 +124,13 @@ export function criarComposicao(deps: {
   return {
     auth: {
       autenticar: new AutenticarUsuarioUseCase(auth, deps.sessoes),
-      restaurar: new RestaurarSessaoUseCase(deps.sessoes, deps.clock),
+      restaurar: new RestaurarSessaoUseCase(deps.sessoes, deps.clock, auth),
       encerrar: new EncerrarSessaoUseCase(auth, deps.sessoes),
       acessarViaToken: new AcessarViaTokenUseCase(tokens, acompanhamentos, deps.sessoes, deps.clock),
       cadastrar: new SignUpUseCase(auth),
       trocarSenha: new ChangePasswordUseCase(auth),
       recuperarSenha: new RecoverPasswordUseCase(auth),
+      atualizarNome: new AtualizarNomeUseCase(auth, deps.sessoes),
     },
     casos: {
       abrirCiclo: new AbrirCicloUseCase(gateway, deps.ids),

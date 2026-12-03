@@ -320,14 +320,16 @@ UC44 Consultar relatórios                   (todos)
 | **Alternativo A3 — nuvem cheia** | Em 5, a `photo-storage` responde 507: os envios param na hora (os próximos também seriam recusados), as fotos seguem `pending` e o administrador recebe o aviso pelo ntfy. |
 | **Pós-condição** | SQLite, Postgres e R2 convergem; Configurações mostra "Tudo sincronizado com a nuvem". |
 
-### UC23 — Preencher perfil de treino
+### UC23 — Preencher perfil de treino (questionário de boas-vindas)
 
 | | |
 |---|---|
 | **Ator** | Praticante |
 | **Pré-condição** | Sessão válida e conexão. |
-| **Fluxo principal** | 1. Abre "Perfil de treino" pela aba Perfil ou pelo atalho que aparece quando a geração recusa por falta de perfil. 2. A tela carrega o perfil salvo, se houver. 3. Informa objetivo, experiência, dias por semana, tempo por treino, sexo, nascimento, altura, regiões com dor e outras restrições. 4. `SaveTrainingProfileUseCase` confere as faixas (idade 14 a 90, altura 120 a 230 cm, 2 a 6 dias, 20 a 120 min) e grava em `user_profiles`, preservando o que a IA aprendeu. |
-| **Alternativo A1 — dado fora da faixa** | Em 4, a mensagem diz o que corrigir, sem ida à rede. |
+| **Fluxo principal** | 1. No primeiro acesso, o aluno sem perfil cai no questionário de boas-vindas, uma pergunta por tela: nome, nascimento, sexo, altura, objetivo, experiência, rotina (dias e tempo) e regiões com dor (opcional). 2. `SaveTrainingProfileUseCase` confere as faixas (idade 14 a 90, altura 120 a 230 cm, 2 a 6 dias, 20 a 120 min) e grava em `user_profiles`, preservando o que a IA aprendeu; `AtualizarNomeUseCase` grava o nome no `user_metadata` e na sessão do aparelho. 3. O app libera as outras telas. |
+| **Alternativo A1 — dado fora da faixa** | Em 1, a mensagem diz o que corrigir antes de passar para a próxima pergunta, sem ida à rede. |
+| **Alternativo A2 — editar depois** | Pela aba Perfil → "Meus dados" (ou pelo atalho que aparece quando a geração recusa por falta de perfil), a pessoa muda o nome e qualquer resposta do perfil. |
+| **Alternativo A3 — sem conexão** | Se não der para conferir o perfil ao abrir, o app abre normal e pergunta de novo na próxima abertura com rede. |
 | **Pós-condição** | Perfil pronto para o UC26 e o UC27. |
 
 ### UC24 — Registrar avaliação corporal (com UC25)

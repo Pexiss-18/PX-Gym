@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { router } from "expo-router";
 import { colors } from "@px/tokens";
-import type { Nivel, Objetivo, RegiaoSensivel, Sexo } from "@px/core";
+import { nomeValido, normalizarNome, type Nivel, type Objetivo, type Sexo } from "@px/core";
 import { Screen } from "@/components/screen";
 import { BackButton } from "@/components/back-button";
 import { GlassCard } from "@/components/glass-card";
@@ -12,6 +12,7 @@ import { PillButton } from "@/components/pill-button";
 import { ChoiceChips } from "@/components/choice-chips";
 import { useAuth } from "@/adapters/hooks/useAuth";
 import { saveTrainingProfileUseCase, trainingProfileRepository } from "@/lib/plans";
+import { OPCOES_REGIAO, alternarRegioes, regioesDoPerfil, type EscolhaRegiao } from "@/lib/regioes";
 
 const OBJETIVOS: { value: Objetivo; label: string }[] = [
   { value: "hipertrofia", label: "Ganhar massa" },
@@ -31,22 +32,19 @@ const SEXOS: { value: Sexo; label: string }[] = [
 ];
 const DIAS = [2, 3, 4, 5, 6].map((d) => ({ value: d, label: `${d}x` }));
 const MINUTOS = [30, 45, 60, 75, 90].map((m) => ({ value: m, label: `${m} min` }));
-const REGIOES: { value: RegiaoSensivel; label: string }[] = [
-  { value: "ombro", label: "Ombro" },
-  { value: "lombar", label: "Lombar" },
-  { value: "joelho", label: "Joelho" },
-  { value: "cotovelo", label: "Cotovelo" },
-  { value: "punho", label: "Punho" },
-];
 
 /**
- * Perfil de treino: o que a IA precisa saber pra montar o treino e a dieta.
- * As faixas são validadas no domínio (SaveTrainingProfileUseCase).
+ * Meus dados: o nome de exibição e o perfil de treino (o que a IA precisa
+ * saber pra montar o treino e a dieta). É o mesmo que o questionário de
+ * boas-vindas preenche. As faixas são validadas no domínio
+ * (SaveTrainingProfileUseCase).
  */
 export default function PerfilTreinoScreen() {
-  const { sessao } = useAuth();
+  const { sessao, atualizarNome } = useAuth();
   const userId = sessao?.usuario.id;
+  const nomeAtual = sessao?.usuario.nome ?? "";
   const [carregando, setCarregando] = useState(true);
+  const [nome, setNome] = useState(nomeAtual);
   const [sexo, setSexo] = useState<Sexo | null>(null);
   const [nascimento, setNascimento] = useState("");
   const [altura, setAltura] = useState("");
@@ -54,7 +52,7 @@ export default function PerfilTreinoScreen() {
   const [nivel, setNivel] = useState<Nivel | null>(null);
   const [dias, setDias] = useState<number | null>(null);
   const [minutos, setMinutos] = useState<number | null>(60);
-  const [regioes, setRegioes] = useState<RegiaoSensivel[]>([]);
+  const [regioes, setRegioes] = useState<EscolhaRegiao[]>([]);
   const [restricoes, setRestricoes] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -72,7 +70,7 @@ export default function PerfilTreinoScreen() {
         setNivel(perfil.level);
         setDias(perfil.daysPerWeek);
         setMinutos(perfil.minutesPerSession);
-        setRegioes(perfil.sensitiveRegions);
+        setRegioes(perfil.sensitiveRegions.length > 0 ? perfil.sensitiveRegions : ["nenhuma"]);
         setRestricoes(perfil.restrictions);
       })
       .catch(() => setErro("Não deu pra carregar seu perfil. Confira a internet."))
@@ -83,6 +81,10 @@ export default function PerfilTreinoScreen() {
     if (!userId || salvando) return;
     if (!sexo || !objetivo || !nivel || !dias || !minutos || !nascimento || !altura.trim()) {
       setErro("Preencha todos os campos marcados com *.");
+      return;
+    }
+    if (!nomeValido(nome)) {
+      setErro("Digite seu nome.");
       return;
     }
     setErro(null);
@@ -96,17 +98,29 @@ export default function PerfilTreinoScreen() {
       level: nivel,
       daysPerWeek: dias,
       minutesPerSession: minutos,
-      sensitiveRegions: regioes,
+      sensitiveRegions: regioesDoPerfil(regioes),
       restrictions: restricoes,
     });
-    setSalvando(false);
-    if (resultado.ok) router.back();
-    else
+    if (!resultado.ok) {
+      if (__DEV__) console.warn("[perfil] não salvou:", resultado.erro.tipo, resultado.erro.mensagem);
+      setSalvando(false);
       setErro(
         resultado.erro.tipo === "falha-externa"
           ? "Não deu pra salvar agora. Confira sua internet e tente de novo."
           : resultado.erro.mensagem,
       );
+      return;
+    }
+    if (normalizarNome(nome) !== nomeAtual) {
+      const { erro: erroNome } = await atualizarNome(nome);
+      if (erroNome) {
+        setSalvando(false);
+        setErro(erroNome);
+        return;
+      }
+    }
+    setSalvando(false);
+    router.back();
   }
 
   return (
@@ -115,7 +129,7 @@ export default function PerfilTreinoScreen() {
         <BackButton />
         <View>
           <Text className="font-sans text-sm text-fog">Perfil</Text>
-          <Text className="font-sans-semibold text-3xl text-paper">Perfil de treino</Text>
+          <Text className="font-sans-semibold text-3xl text-paper">Meus dados</Text>
         </View>
       </View>
 
@@ -129,6 +143,17 @@ export default function PerfilTreinoScreen() {
             É com isso que a IA monta o seu treino e a sua dieta, junto com a sua
             avaliação corporal.
           </Text>
+
+          <GlassCard className="mb-5 gap-5">
+            <Field
+              label="Nome *"
+              value={nome}
+              onChangeText={setNome}
+              autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
+            />
+          </GlassCard>
 
           <GlassCard className="gap-5">
             <ChoiceChips label="Objetivo *" options={OBJETIVOS} value={objetivo} onChange={setObjetivo} />
@@ -159,10 +184,10 @@ export default function PerfilTreinoScreen() {
           <GlassCard className="mt-5 gap-5">
             <ChoiceChips
               label="Tem dor ou lesão em alguma região?"
-              options={REGIOES}
+              options={OPCOES_REGIAO}
               multiple
               value={regioes}
-              onChange={setRegioes}
+              onChange={(novas) => setRegioes((antes) => alternarRegioes(antes, novas))}
             />
             <Field
               label="Outras restrições"
@@ -177,7 +202,7 @@ export default function PerfilTreinoScreen() {
 
           <View className="mt-6">
             <PillButton onPress={salvar} loading={salvando}>
-              Salvar perfil
+              Salvar
             </PillButton>
           </View>
         </>

@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
-import { Link } from "expo-router";
-import { Screen } from "@/components/screen";
-import { GlassCard } from "@/components/glass-card";
-import { Field } from "@/components/field";
-import { PillButton } from "@/components/pill-button";
+import { Pressable, Text, View } from "react-native";
+import { router } from "expo-router";
+import { MIN_PASSWORD_LENGTH } from "@px/core";
 import { useAuth } from "@/adapters/hooks/useAuth";
+import { Aviso, Botao, Campo } from "@/adapters/screens/ui";
+import { CabecalhoForm, CampoSenha, TelaAuth, authStyles } from "@/adapters/screens/auth-ui";
 
 export default function CadastroScreen() {
   const { cadastrar, entrar } = useAuth();
@@ -29,7 +28,8 @@ export default function CadastroScreen() {
       setConfirmationSent(true);
       setLoading(false);
     } else {
-      // Conta criada já liberada: entra direto; o Stack.Protected troca de área.
+      // Conta criada já liberada: entra direto; o Stack.Protected troca de área
+      // e o questionário de boas-vindas monta o perfil.
       const { erro } = await entrar(email, password);
       if (erro) {
         setError(erro);
@@ -38,73 +38,65 @@ export default function CadastroScreen() {
     }
   }
 
+  function irParaLogin() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/login");
+  }
+
   return (
-    <Screen avoidKeyboard bottomInset={24}>
-      <View className="flex-1 justify-center">
-        <View className="mb-8 items-center">
-          <Text className="font-sans-semibold text-3xl text-paper">
-            Px <Text className="text-volt">GYM</Text>
-          </Text>
-        </View>
-
-        <GlassCard className="p-7">
-          <Text className="font-sans-semibold text-xl text-paper">
-            Criar conta
-          </Text>
-          <Text className="mt-1 font-sans text-sm text-fog">
-            Comece a acompanhar seu progresso hoje.
-          </Text>
-
-          <View className="mt-6 gap-4">
-            <Field
-              label="E-mail"
+    <TelaAuth compacta slogan="Leva menos de um minuto.">
+      <View style={authStyles.cartaoForm}>
+        <CabecalhoForm titulo="Criar conta" apoio="Comece a acompanhar seu progresso hoje." />
+        {confirmationSent ? (
+          <>
+            <Aviso
+              tipo="sucesso"
+              texto="Conta criada! Enviamos um link de confirmação pro seu e-mail. Depois de confirmar, é só entrar com sua senha."
+            />
+            <Botao titulo="Ir para o login" onPress={irParaLogin} />
+          </>
+        ) : (
+          <>
+            <Campo
+              rotulo="E-mail"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
+              textContentType="emailAddress"
+              placeholder="voce@email.com"
             />
-            <Field
-              label="Senha"
+            <CampoSenha
+              rotulo="Senha"
               value={password}
               onChangeText={setPassword}
-              secureTextEntry
               autoComplete="new-password"
+              textContentType="newPassword"
+              placeholder={`Pelo menos ${MIN_PASSWORD_LENGTH} caracteres`}
             />
-            <Field
-              label="Confirmar senha"
+            <CampoSenha
+              rotulo="Confirmar senha"
               value={confirm}
               onChangeText={setConfirm}
-              secureTextEntry
               autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="go"
+              onSubmitEditing={() => void handleSubmit()}
             />
-
-            {error ? (
-              <Text className="font-sans text-sm text-protein">{error}</Text>
-            ) : null}
-
-            {confirmationSent ? (
-              <Text className="font-sans text-sm text-volt">
-                Conta criada! Enviamos um link de confirmação pro seu e-mail —
-                depois de confirmar, é só entrar com sua senha.
-              </Text>
-            ) : null}
-
-            <View className="mt-2">
-              <PillButton onPress={handleSubmit} loading={loading}>
-                Criar conta
-              </PillButton>
-            </View>
-          </View>
-
-          <View className="mt-6 flex-row justify-center gap-1">
-            <Text className="font-sans text-sm text-fog">Já tem conta?</Text>
-            <Link href="/login" className="font-sans-medium text-sm text-volt">
-              Entrar
-            </Link>
-          </View>
-        </GlassCard>
+            {error ? <Aviso tipo="erro" texto={error} /> : null}
+            <Botao titulo="Criar conta" carregando={loading} onPress={() => void handleSubmit()} />
+          </>
+        )}
       </View>
-    </Screen>
+
+      <View style={authStyles.rodape}>
+        <Pressable onPress={irParaLogin} accessibilityRole="link" style={authStyles.linkRodape}>
+          <Text style={authStyles.linkRodapeTexto}>
+            Já tem conta? <Text style={authStyles.destaque}>Entrar</Text>
+          </Text>
+        </Pressable>
+      </View>
+    </TelaAuth>
   );
 }

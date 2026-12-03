@@ -47,7 +47,7 @@ Formato: `RFxx — Verbo + objeto + condição`. A coluna **UC** liga cada requi
 
 | ID | Descrição | Prioridade | Ator/Origem | UC |
 |---|---|---|---|---|
-| RF21 | App deve salvar o perfil de treino (sexo, nascimento, altura, objetivo, nível, dias por semana, minutos por treino, regiões com dor e restrições), com idade entre 14 e 90 anos, altura entre 120 e 230 cm, 2 a 6 dias e 20 a 120 minutos, preservando o que a IA aprendeu nos pedidos de mudança | Alta | Praticante | UC23 |
+| RF21 | App deve perguntar, num questionário de boas-vindas no primeiro acesso do aluno (uma pergunta por tela), o nome e o perfil de treino, e deixar editar tudo depois em "Meus dados"; deve salvar o perfil de treino (sexo, nascimento, altura, objetivo, nível, dias por semana, minutos por treino, regiões com dor e restrições), com idade entre 14 e 90 anos, altura entre 120 e 230 cm, 2 a 6 dias e 20 a 120 minutos, preservando o que a IA aprendeu nos pedidos de mudança | Alta | Praticante | UC23 |
 | RF22 | App deve registrar a avaliação corporal digitada (peso obrigatório entre 30 e 300 kg; gordura entre 2% e 70%; massa muscular menor que o peso; medidas entre 10 e 250 cm; data que não esteja no futuro), já como revisada | Alta | Praticante | UC24 |
 | RF23 | App deve ler o PDF da avaliação com IA e preencher o formulário com os números lidos, para a pessoa conferir antes de salvar; recusa arquivo que não é PDF ou que passa de 15 MB, e o servidor limita a 6 leituras por dia | Média | Praticante | UC25 |
 | RF16 | App deve listar as avaliações com a origem (PDF ou digitada) e o status | Média | Praticante | UC15 |

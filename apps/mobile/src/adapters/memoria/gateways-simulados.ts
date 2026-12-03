@@ -84,6 +84,17 @@ export class AuthGatewayStub implements AuthGateway {
     return { ok: true };
   }
 
+  /** Sem provedor de verdade: a sessão do aparelho é a única que existe. */
+  async sessionStatus(): Promise<"active"> {
+    return "active";
+  }
+
+  /** As contas do stub são fixas: aceita, e só a sessão do aparelho muda. */
+  async updateName(): Promise<AuthStepOutcome> {
+    await espera(this.latenciaMs);
+    return { ok: true };
+  }
+
   async signOut(): Promise<void> {}
 }
 

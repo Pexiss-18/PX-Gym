@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import {
   Drawer,
   DrawerContentScrollView,
@@ -18,6 +18,7 @@ import { colors } from "@px/tokens";
 import { useAuth } from "@/adapters/hooks/useAuth";
 import { displayName } from "@/lib/identity";
 import { MODO_MOCK } from "@/lib/modo";
+import { PerfilInicialProvider, usePerfilInicial } from "@/lib/perfil-inicial";
 import { useRelatoriosSync } from "@/lib/use-relatorios-sync";
 import { useWorkoutSync } from "@/lib/use-workout-sync";
 
@@ -85,6 +86,26 @@ export default function AppLayout() {
   useRelatoriosSync();
 
   return (
+    <PerfilInicialProvider>
+      <AreaLogada />
+    </PerfilInicialProvider>
+  );
+}
+
+function AreaLogada() {
+  const { status } = usePerfilInicial();
+  if (status === "verificando") {
+    return (
+      <View className="flex-1 items-center justify-center" style={{ backgroundColor: colors.inkGround }}>
+        <ActivityIndicator color={colors.voltLime} />
+      </View>
+    );
+  }
+  // Aluno sem perfil só vê o questionário; ao concluir, a guarda abre o resto
+  // e o router leva pra primeira tela liberada (o início).
+  const liberado = status === "completo";
+
+  return (
     <Drawer
       drawerContent={(props) => <PxDrawerContent {...props} />}
       // Voltar (seta ou botão do Android) retorna à tela anterior de verdade,
@@ -100,15 +121,20 @@ export default function AppLayout() {
         sceneStyle: { backgroundColor: colors.inkGround },
       }}
     >
+      <Drawer.Protected guard={!liberado}>
+        <Drawer.Screen name="boas-vindas" options={{ swipeEnabled: false }} />
+      </Drawer.Protected>
       {/* No modo mock só o relatório do ciclo existe: o resto depende do
           SQLite/Supabase e nem entra na navegação. */}
-      <Drawer.Protected guard={!MODO_MOCK}>
+      <Drawer.Protected guard={liberado && !MODO_MOCK}>
         <Drawer.Screen name="(tabs)" />
       </Drawer.Protected>
-      <Drawer.Screen name="relatorios" />
-      <Drawer.Screen name="fotos" />
-      <Drawer.Screen name="camera-demo" options={{ swipeEnabled: false }} />
-      <Drawer.Protected guard={!MODO_MOCK}>
+      <Drawer.Protected guard={liberado}>
+        <Drawer.Screen name="relatorios" />
+        <Drawer.Screen name="fotos" />
+        <Drawer.Screen name="camera-demo" options={{ swipeEnabled: false }} />
+      </Drawer.Protected>
+      <Drawer.Protected guard={liberado && !MODO_MOCK}>
         <Drawer.Screen name="progresso" />
         <Drawer.Screen name="avaliacoes" />
         <Drawer.Screen name="perfil-treino" />

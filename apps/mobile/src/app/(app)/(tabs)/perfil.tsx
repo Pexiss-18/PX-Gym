@@ -5,9 +5,9 @@ import {
   Camera,
   ChevronRight,
   ClipboardList,
-  Dumbbell,
   LogOut,
   Settings,
+  UserRound,
 } from "lucide-react-native";
 import { colors } from "@px/tokens";
 import { Screen } from "@/components/screen";
@@ -22,8 +22,8 @@ export default function PerfilScreen() {
 
   const rows = [
     {
-      icon: Dumbbell,
-      label: "Perfil de treino",
+      icon: UserRound,
+      label: "Meus dados",
       onPress: () => router.push("/perfil-treino"),
     },
     {

@@ -79,6 +79,30 @@ describe("RestaurarSessaoUseCase / EncerrarSessaoUseCase", () => {
     expect(restaurada).toEqual(sessao);
   });
 
+  it("sessão do provedor que o provedor já não tem é apagada (evita o app logado sem poder salvar)", async () => {
+    const sessoes = new SessionStorageFake({ usuario, token: "t", expiraEm: null });
+    const auth = new FakeAuthGateway();
+    auth.providerSession = "missing";
+    expect(await new RestaurarSessaoUseCase(sessoes, new FixedClock(agora), auth).execute()).toBeNull();
+    expect(sessoes.sessao).toBeNull();
+  });
+
+  it("sem rede pra conferir, mantém a sessão do provedor", async () => {
+    const sessao = { usuario, token: "t", expiraEm: null };
+    const auth = new FakeAuthGateway();
+    auth.providerSession = "unknown";
+    expect(await new RestaurarSessaoUseCase(new SessionStorageFake(sessao), new FixedClock(agora), auth).execute()).toEqual(sessao);
+    auth.providerSession = "active";
+    expect(await new RestaurarSessaoUseCase(new SessionStorageFake(sessao), new FixedClock(agora), auth).execute()).toEqual(sessao);
+  });
+
+  it("sessão de personal por código (com validade) não depende do provedor", async () => {
+    const sessao = { usuario: { ...usuario, papel: "personal" as const }, token: "token:abc", expiraEm: new Date("2026-10-01T00:00:00Z") };
+    const auth = new FakeAuthGateway();
+    auth.providerSession = "missing";
+    expect(await new RestaurarSessaoUseCase(new SessionStorageFake(sessao), new FixedClock(agora), auth).execute()).toEqual(sessao);
+  });
+
   it("sessão vencida é apagada do aparelho", async () => {
     const sessoes = new SessionStorageFake({ usuario, token: "t", expiraEm: new Date("2026-09-01T00:00:00Z") });
     expect(await new RestaurarSessaoUseCase(sessoes, new FixedClock(agora)).execute()).toBeNull();

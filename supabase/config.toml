@@ -438,3 +438,10 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/photo-storage/deno.json"
 entrypoint = "./functions/photo-storage/index.ts"
+
+[functions.nearby-gyms]
+enabled = true
+# O JWT é conferido dentro da função (withSupabase auth: "user").
+verify_jwt = false
+import_map = "./functions/nearby-gyms/deno.json"
+entrypoint = "./functions/nearby-gyms/index.ts"

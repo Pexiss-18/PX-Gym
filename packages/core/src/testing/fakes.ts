@@ -344,6 +344,16 @@ export class FakeAuthGateway implements AuthGateway {
     if (this.recoveryOutcome.ok) this.newPassword = next;
     return this.recoveryOutcome;
   }
+  providerSession: "active" | "missing" | "unknown" = "active";
+  async sessionStatus() {
+    return this.providerSession;
+  }
+  updateNameOutcome: AuthStepOutcome = { ok: true };
+  names: string[] = [];
+  async updateName(name: string) {
+    if (this.updateNameOutcome.ok) this.names.push(name);
+    return this.updateNameOutcome;
+  }
   async signOut() {
     this.signedOut = true;
   }

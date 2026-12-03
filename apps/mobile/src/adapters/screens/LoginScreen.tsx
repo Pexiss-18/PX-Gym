@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { KeyRound } from "lucide-react-native";
 import { colors, spacing } from "@px/tokens";
 import { useAuth } from "../hooks/useAuth";
-import { Aviso, Botao, Campo, Cartao, Tela, fontes, styles as ui } from "./ui";
+import { Aviso, Botao, Campo, Cartao, fontes, styles as ui } from "./ui";
+import { CabecalhoForm, CampoSenha, Divisor, TelaAuth, authStyles } from "./auth-ui";
 
 export type ContaDemo = { rotulo: string; email: string; senha: string };
 
@@ -40,8 +42,9 @@ export function LoginScreen({
   }
 
   return (
-    <Tela titulo="Entrar" subtitulo="Px GYM — treino, relatório e evolução.">
-      <Cartao>
+    <TelaAuth>
+      <View style={authStyles.cartaoForm}>
+        <CabecalhoForm titulo="Entrar" apoio="Que bom te ver de novo." />
         <Campo
           rotulo="E-mail"
           value={email}
@@ -49,11 +52,26 @@ export function LoginScreen({
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
+          textContentType="emailAddress"
+          placeholder="voce@email.com"
         />
-        <Campo rotulo="Senha" value={senha} onChangeText={setSenha} secureTextEntry autoComplete="current-password" />
+        <CampoSenha
+          rotulo="Senha"
+          value={senha}
+          onChangeText={setSenha}
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={() => void enviar()}
+        />
+        <Pressable onPress={onEsqueciSenha} accessibilityRole="link" hitSlop={8} style={authStyles.linkMiudo}>
+          <Text style={authStyles.linkMiudoTexto}>Esqueci a senha</Text>
+        </Pressable>
         {erro ? <Aviso tipo="erro" texto={erro} /> : null}
         <Botao titulo="Entrar" carregando={estado === "entrando"} onPress={() => void enviar()} />
-      </Cartao>
+        <Divisor />
+        <Botao titulo="Criar conta" variante="secundario" onPress={onCriarConta} />
+      </View>
 
       {contasDemo.length > 0 ? (
         <Cartao>
@@ -77,18 +95,13 @@ export function LoginScreen({
         </Cartao>
       ) : null}
 
-      <View style={styles.links}>
-        <Pressable onPress={onEsqueciSenha} accessibilityRole="link">
-          <Text style={styles.link}>Esqueci a senha</Text>
-        </Pressable>
-        <Pressable onPress={onCriarConta} accessibilityRole="link">
-          <Text style={styles.link}>Criar conta</Text>
-        </Pressable>
-        <Pressable onPress={onAcessoPersonal} accessibilityRole="link">
-          <Text style={styles.link}>Sou personal, tenho um código</Text>
+      <View style={authStyles.rodape}>
+        <Pressable onPress={onAcessoPersonal} accessibilityRole="link" style={authStyles.linkRodape}>
+          <KeyRound size={14} color={colors.fogMuted} />
+          <Text style={authStyles.linkRodapeTexto}>Sou personal, tenho um código</Text>
         </Pressable>
       </View>
-    </Tela>
+    </TelaAuth>
   );
 }
 
@@ -102,6 +115,4 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   chipTexto: { color: colors.paperForeground, fontSize: 13, fontFamily: fontes.medio },
-  links: { alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
-  link: { color: colors.voltLime, fontSize: 14, fontFamily: fontes.medio },
 });

@@ -101,6 +101,20 @@ export class SupabaseAuthGateway implements AuthGateway {
     return { ok: true };
   }
 
+  async sessionStatus(userId: string): Promise<"active" | "missing" | "unknown"> {
+    // getSession lê do aparelho e só vai à rede se precisar renovar o token.
+    const { data, error } = await this.client.auth.getSession();
+    if (error) return isAuthRetryableFetchError(error) ? "unknown" : "missing";
+    return data.session?.user.id === userId ? "active" : "missing";
+  }
+
+  async updateName(name: string): Promise<AuthStepOutcome> {
+    // user_metadata.name é de onde paraSessao tira o nome nos próximos logins.
+    const { error } = await this.client.auth.updateUser({ data: { name } });
+    if (error) return { ok: false, reason: toAuthFailure(error) };
+    return { ok: true };
+  }
+
   async signOut(): Promise<void> {
     // O supabase-js remove a sessão local mesmo quando a revogação remota
     // falha (sem rede), então o erro aqui não impede a saída.

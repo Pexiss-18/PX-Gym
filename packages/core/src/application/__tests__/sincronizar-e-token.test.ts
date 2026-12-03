@@ -131,4 +131,12 @@ describe("falhaDoErro", () => {
     });
     expect(falhaDoErro("texto")).toMatchObject({ erro: { mensagem: "texto" } });
   });
+
+  it("erro do PostgREST (objeto comum) mantém a mensagem e o código", () => {
+    expect(falhaDoErro({ message: "permission denied", code: "42501", details: null })).toEqual({
+      ok: false,
+      erro: { tipo: "falha-externa", mensagem: "permission denied (42501)" },
+    });
+    expect(falhaDoErro({ message: "sem código" })).toMatchObject({ erro: { mensagem: "sem código" } });
+  });
 });

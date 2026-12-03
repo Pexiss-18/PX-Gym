@@ -8,8 +8,11 @@ import {
 } from "react";
 import {
   MIN_PASSWORD_LENGTH,
+  NOME_MAX,
+  NOME_MIN,
   type AuthRejection,
   type RecoveryResult,
+  type RecusaNome,
   type RecusaToken,
   type Sessao,
 } from "@px/core";
@@ -46,6 +49,12 @@ export const MENSAGENS_TOKEN: Record<RecusaToken, string> = {
   "acompanhamento-encerrado": "O acompanhamento deste aluno já foi encerrado.",
 };
 
+export const MENSAGENS_NOME: Record<RecusaNome, string> = {
+  ...MENSAGENS_RECUSA,
+  "nome-invalido": `Digite seu nome (de ${NOME_MIN} a ${NOME_MAX} letras).`,
+  "sem-sessao": "Sua sessão expirou. Entre de novo pra salvar o nome.",
+};
+
 export type EstadoAuth = {
   sessao: Sessao | null;
   /** true enquanto a sessão salva no aparelho ainda está sendo lida. */
@@ -65,6 +74,8 @@ export type EstadoAuth = {
     definir(nova: string, confirmacao: string): Promise<{ erro: string | null }>;
     cancelar(): Promise<void>;
   };
+  /** Troca o nome de exibição; a sessão em memória já sai com o nome novo. */
+  atualizarNome(nome: string): Promise<{ erro: string | null }>;
   sair(): Promise<void>;
 };
 
@@ -160,6 +171,17 @@ export function AuthProvider({
     };
   }, [servicos]);
 
+  const atualizarNome = useCallback(
+    async (nome: string) => {
+      const r = await servicos.atualizarNome.execute({ nome }).catch(() => null);
+      if (!r) return { erro: MENSAGENS_RECUSA.network };
+      if (r.status === "recusado") return { erro: MENSAGENS_NOME[r.motivo] };
+      setSessao(r.sessao);
+      return { erro: null };
+    },
+    [servicos],
+  );
+
   const sair = useCallback(async () => {
     try {
       await servicos.encerrar.execute();
@@ -171,8 +193,8 @@ export function AuthProvider({
   }, [servicos]);
 
   const valor = useMemo<EstadoAuth>(
-    () => ({ sessao, carregando, entrar, entrarComToken, cadastrar, trocarSenha, recuperacao, sair }),
-    [sessao, carregando, entrar, entrarComToken, cadastrar, trocarSenha, recuperacao, sair],
+    () => ({ sessao, carregando, entrar, entrarComToken, cadastrar, trocarSenha, recuperacao, atualizarNome, sair }),
+    [sessao, carregando, entrar, entrarComToken, cadastrar, trocarSenha, recuperacao, atualizarNome, sair],
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

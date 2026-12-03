@@ -68,6 +68,7 @@ export * from "./application/use-cases/sincronizar-fila";
 export * from "./application/use-cases/consultar-relatorios";
 export * from "./application/use-cases/autenticar-usuario";
 export * from "./application/use-cases/gerenciar-sessao";
+export * from "./application/use-cases/atualizar-nome";
 export * from "./application/use-cases/acessar-via-token";
 export * from "./application/use-cases/abrir-ciclo";
 export * from "./application/use-cases/codigo-personal";

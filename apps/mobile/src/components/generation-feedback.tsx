@@ -25,7 +25,7 @@ export function GenerationErrorMessage({ error }: { error: GenerationError }) {
       <Text className="font-sans text-sm text-protein">{error.message}</Text>
       {error.fix === "profile" ? (
         <PillButton variant="ghost" onPress={() => router.push("/perfil-treino")}>
-          Preencher perfil de treino
+          Preencher meus dados
         </PillButton>
       ) : null}
       {error.fix === "assessment" ? (

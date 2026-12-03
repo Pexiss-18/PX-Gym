@@ -133,6 +133,29 @@ describe("SupabaseAuthGateway", () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
+  it("sessionStatus confere se o supabase-js ainda tem a sessão desse usuário", async () => {
+    const com = (data: unknown, error: unknown = null) =>
+      new SupabaseAuthGateway(fakeAuthClient({ getSession: async () => ({ data, error }) }));
+    expect(await com({ session: { user: { id: "u1" } } }).sessionStatus("u1")).toBe("active");
+    expect(await com({ session: { user: { id: "outro" } } }).sessionStatus("u1")).toBe("missing");
+    expect(await com({ session: null }).sessionStatus("u1")).toBe("missing");
+    // refresh recusado (token revogado) = sem sessão; sem rede = não dá pra saber
+    expect(await com({ session: null }, apiError("refresh_token_not_found")).sessionStatus("u1")).toBe("missing");
+    expect(await com({ session: null }, new AuthRetryableFetchError("offline", 0)).sessionStatus("u1")).toBe("unknown");
+  });
+
+  it("updateName grava o nome no user_metadata, de onde paraSessao o lê", async () => {
+    const updateUser = jest.fn(async () => ({ error: null }));
+    const gw = new SupabaseAuthGateway(fakeAuthClient({ updateUser }));
+    expect(await gw.updateName("Paulo Rogério")).toEqual({ ok: true });
+    expect(updateUser).toHaveBeenCalledWith({ data: { name: "Paulo Rogério" } });
+
+    const semRede = new SupabaseAuthGateway(
+      fakeAuthClient({ updateUser: async () => ({ error: new AuthRetryableFetchError("offline", 0) }) }),
+    );
+    expect(await semRede.updateName("Paulo")).toEqual({ ok: false, reason: "network" });
+  });
+
   it("signIn sem rede não diz que a senha está errada", async () => {
     const client = fakeAuthClient({
       signInWithPassword: async () => ({

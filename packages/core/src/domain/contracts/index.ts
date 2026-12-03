@@ -236,6 +236,13 @@ export interface AuthGateway {
   verifyRecoveryCode(email: string, code: string): Promise<AuthStepOutcome>;
   /** Grava a senha nova e encerra as sessões da conta em todos os aparelhos. */
   setRecoveredPassword(next: string): Promise<AuthStepOutcome>;
+  /**
+   * O provedor ainda tem sessão desse usuário? "unknown" = não deu pra saber
+   * (sem rede): quem chama não deve deslogar por isso.
+   */
+  sessionStatus(userId: string): Promise<"active" | "missing" | "unknown">;
+  /** Grava o nome de exibição da pessoa logada (o que a sessão traz como `nome`). */
+  updateName(name: string): Promise<AuthStepOutcome>;
   /** Encerra a sessão local — mesmo sem rede pra revogar no provedor. */
   signOut(): Promise<void>;
 }

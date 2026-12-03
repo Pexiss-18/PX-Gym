@@ -29,6 +29,18 @@ export function falha<T = never>(tipo: TipoErro, mensagem: string): Resultado<T>
 export function falhaDoErro<T = never>(erro: unknown): Resultado<T> {
   if (erro instanceof InvalidValueError) return falha("dados-invalidos", erro.message);
   if (erro instanceof BusinessRuleError) return falha("regra-de-negocio", erro.message);
-  const mensagem = erro instanceof Error ? erro.message : String(erro);
-  return falha("falha-externa", mensagem);
+  return falha("falha-externa", mensagemDoErro(erro));
+}
+
+/**
+ * Texto do erro externo. O PostgrestError do supabase-js é um objeto comum
+ * ({ message, code, details }), não um Error: sem isto virava "[object Object]".
+ */
+function mensagemDoErro(erro: unknown): string {
+  if (erro instanceof Error) return erro.message;
+  if (erro && typeof erro === "object") {
+    const { message, code } = erro as { message?: unknown; code?: unknown };
+    if (typeof message === "string") return typeof code === "string" ? `${message} (${code})` : message;
+  }
+  return String(erro);
 }

@@ -18,6 +18,7 @@ import { GlassCard } from "@/components/glass-card";
 import { GymMap } from "@/components/gym-map";
 import { PillButton } from "@/components/pill-button";
 import { findNearbyGymsUseCase } from "@/lib/gyms";
+import { linkAcademiasNoMaps } from "@/lib/maps-link";
 
 const RADIUS_METERS = 4000;
 
@@ -191,6 +192,19 @@ export default function AcademiasScreen() {
               <Text className="mt-4 font-sans-semibold text-base text-paper">
                 Nenhuma academia no raio de {RADIUS_METERS / 1000} km
               </Text>
+              {/* O mapa do app é o OpenStreetMap, que ainda não tem muita
+                  academia de cidade pequena; o Google Maps costuma ter. */}
+              <Text className="mt-1 px-6 text-center font-sans text-sm text-fog">
+                Nosso mapa ainda não conhece academias aqui. O Google Maps pode ter.
+              </Text>
+              <View className="mt-5 w-full px-6">
+                <PillButton
+                  variant="ghost"
+                  onPress={() => void Linking.openURL(linkAcademiasNoMaps(state.center))}
+                >
+                  Ver academias no Google Maps
+                </PillButton>
+              </View>
             </GlassCard>
           ) : (
             <View className="gap-3">

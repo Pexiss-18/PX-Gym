@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="barra" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="white"/>
+      <circle cx="549" cy="446" r="258" fill="black"/>
+    </mask>
+    <mask id="anilha" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="white"/>
+      <circle cx="549" cy="446" r="74" fill="black"/>
+      <circle cx="549" cy="446" r="160" fill="none" stroke="black" stroke-width="18"/>
+    </mask>
+  </defs>
+  
+  <g transform="translate(512 512) scale(1) translate(-512 -512)">
+    <rect x="239" y="210" width="140" height="604" rx="70" fill="#b0ec00" mask="url(#barra)"/>
+    <circle cx="549" cy="446" r="236" fill="#b0ec00" mask="url(#anilha)"/>
+  </g>
+</svg>
