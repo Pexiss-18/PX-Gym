@@ -166,10 +166,10 @@ flowchart LR
 | UC14 Composição corporal | `ProgressoScreen` + `useAssessments` | `AssessmentRepository` | `buildBodyHistory`, `historyDelta`, `diffMeasurements` | `BodyAssessment` |
 | UC15 Avaliações | `AvaliacoesScreen` + `useAssessments` | `AssessmentRepository` | — (leitura) | `BodyAssessment` |
 | UC16 Dieta e cardápio | `NutricaoScreen` + `useLatestPlan`, `WeeklyMenu` | `NutritionPlanRepository` | `cardapioDoDia`, `opcaoDoDia` (lib de apresentação) | `NutritionPlan`, `Meal` |
-| UC17/UC18 Academias | `AcademiasScreen` | `LocationGateway`, `NearbyGymsFinder` → `FirstAvailableGymFinder`, `NearbyGymsCache` | `FindNearbyGymsUseCase` | `GeoPoint`, `Gym`, `NearbyGym` |
+| UC17/UC18 Academias | `AcademiasScreen` (com `linkAcademiasNoMaps` para o Google Maps quando a lista vem vazia) | `LocationGateway`, `NearbyGymsFinder` → `FirstAvailableGymFinder`, `NearbyGymsCache` | `FindNearbyGymsUseCase` | `GeoPoint`, `Gym`, `NearbyGym` |
 | UC19 Sincronizar agora | `ConfiguracoesScreen` + `usePendingSync` | como UC20 | como UC20 | como UC20 |
 | UC20–UC22, UC34 Sincronizar | nenhuma: hook `useWorkoutSync` no layout da área logada | `WorkoutSyncGateway`, `ProgressPhotoUploader`, `ProgressPhotoCloud`, `ConnectivityStatus` | `SyncPendingSetLogsUseCase`, `SyncPendingPhotosUseCase`, `RestoreProgressPhotosUseCase` | `SetLog`, `ProgressPhoto` |
-| UC23 Perfil de treino | `PerfilTreinoScreen` | `TrainingProfileRepository` | `SaveTrainingProfileUseCase` | `TrainingProfile` |
+| UC23 Perfil de treino | `BoasVindasScreen` (questionário do primeiro acesso, liberado pelo `PerfilInicialProvider`) e `PerfilTreinoScreen` ("Meus dados") | `TrainingProfileRepository`, `AuthGateway`, `SessionStorage` | `SaveTrainingProfileUseCase`, `AtualizarNomeUseCase` | `TrainingProfile`, `Sessao` |
 | UC24 Registrar avaliação | `NovaAvaliacaoScreen` | `AssessmentRepository`, `Clock`, `IdGenerator` | `RegisterManualAssessmentUseCase` | `BodyAssessment` |
 | UC25 Ler PDF | `NovaAvaliacaoScreen` | `DocumentPicker`, `AssessmentPdfReader`, `ConnectivityStatus` | `ReadAssessmentPdfUseCase` | `ExtractedAssessment` |
 | UC26/UC28/UC29 Treino com IA | `TreinoScreen` + `useWorkoutGeneration` | `PlanGenerationGateway`, `TrainingProfileRepository`, `AssessmentRepository`, `WorkoutPlanCache`, `ConnectivityStatus` | `GenerateWorkoutPlanUseCase` | `WorkoutPlan` |

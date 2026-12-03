@@ -47,4 +47,15 @@ describe("FirstAvailableGymFinder", () => {
       "Nenhuma fonte de academias respondeu: overpass 502; nominatim 503",
     );
   });
+
+  it("fonte que lança algo que não é Error (ex.: objeto do supabase-js) também é registrada", async () => {
+    const estranha: NearbyGymsFinder = {
+      search: async () => {
+        throw "função fora do ar";
+      },
+    };
+    await expect(new FirstAvailableGymFinder([estranha]).search(center, 3000)).rejects.toThrow(
+      "Nenhuma fonte de academias respondeu: função fora do ar",
+    );
+  });
 });

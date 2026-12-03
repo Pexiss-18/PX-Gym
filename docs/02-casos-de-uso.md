@@ -226,6 +226,7 @@ UC44 Consultar relatórios                   (todos)
 | **Alternativo A2 — credencial recusada** | Em 3, "E-mail ou senha inválidos." ou "Confirme seu e-mail pelo link que enviamos". |
 | **Alternativo A3 — sem rede** | Em 3, o provedor não responde (modo avião, DNS, projeto pausado): "Sem conexão com o servidor. Confira sua internet…". O app **não** culpa a senha. |
 | **Alternativo A4 — esqueceu a senha** | 1. Toca "Esqueci a senha" e informa o e-mail. 2. `RecoverPasswordUseCase` pede o código; a resposta é a mesma com ou sem conta. 3. Digita o código do e-mail. 4. Escolhe a senha nova; a conta sai de todos os aparelhos. Código errado ou vencido: mensagem e opção de pedir outro. Sair no meio encerra a sessão aberta pelo código. |
+| **Alternativo A5 — sessão perdida no provedor** | Ao reabrir, o `RestaurarSessaoUseCase` pergunta ao `AuthGateway` (`sessionStatus`) se o supabase-js ainda tem a sessão daquele usuário. Se não tem, apaga a do aparelho e volta ao login, em vez de deixar o app logado sem poder salvar (o banco recusaria pela RLS). Sem rede para conferir, mantém a sessão (RF04). |
 | **Pós-condição** | Sessão persistida; as próximas aberturas entram direto pelo `RestaurarSessaoUseCase`, inclusive offline (RF04). |
 
 ### UC02 — Criar conta
@@ -247,7 +248,7 @@ UC44 Consultar relatórios                   (todos)
 | **Pré-condição** | Sessão válida. |
 | **Fluxo principal** | 1. Abre a aba Treino. 2. `LoadActiveWorkoutPlanUseCase` busca o treino ativo no Supabase e atualiza a cópia no SQLite. 3. `indiceDoTreinoDeHoje` escolhe o dia: o mesmo de hoje, se já houve série hoje; senão, o dia seguinte ao da última sessão que bate com o plano. 4. `montarTreinoDoDia` monta o `Workout` com a meta de carga de cada série igual à maior carga da última sessão do exercício. 5. A tela mostra os exercícios com o progresso de séries; a pessoa pode trocar de dia nas pílulas. |
 | **Alternativo A1 — sem rede** | Em 2, sem conexão ou servidor fora: o caso de uso devolve a cópia do aparelho, e o treino abre igual (RF30). |
-| **Alternativo A2 — sem treino** | Não existe plano ativo: a tela oferece "Gerar meu treino" (UC26); se faltar o perfil, a recusa traz o atalho "Preencher perfil de treino". |
+| **Alternativo A2 — sem treino** | Não existe plano ativo: a tela oferece "Gerar meu treino" (UC26); se faltar o perfil, a recusa traz o atalho "Preencher meus dados". |
 | **Pós-condição** | Nenhuma escrita; a cópia local fica em dia com o servidor. |
 
 ### UC07 — Registrar série (com UC08 e UC09)
@@ -305,7 +306,8 @@ UC44 Consultar relatórios                   (todos)
 | **Alternativo A2 — permissão bloqueada** | Negada sem poder perguntar de novo: botão "Abrir configurações"; ao voltar ao app, a busca roda de novo sozinha. |
 | **Alternativo A3 — sem fix de GPS** | Em 3, o gateway cai para a última posição conhecida; sem nenhuma, "Não achamos sua localização" e "Tentar de novo". |
 | **Alternativo A4 — todas as fontes fora** | Em 4, se há busca guardada, ela é recalculada para a posição atual e mostrada com a data dela. Se não há, ou se nenhuma academia guardada fica dentro do raio, "Não deu pra buscar agora" e "Tentar de novo". |
-| **Pós-condição** | Última busca guardada no AsyncStorage. A posição não é enviada a lugar nenhum (RNF04). |
+| **Alternativo A5 — nenhuma academia no mapa** | Em 5, a fonte respondeu, mas sem academia no raio (o OpenStreetMap não conhece as de cidades pequenas, como Cambuquira). A tela diz isso e oferece "Ver academias no Google Maps", que abre o Maps buscando "academia" na posição atual (`linkAcademiasNoMaps`), sem chave e sem custo. |
+| **Pós-condição** | Última busca guardada no AsyncStorage. A posição não é enviada a lugar nenhum (RNF04), a não ser que a pessoa abra o Google Maps (A5). |
 
 ### UC20 — Sincronizar pendências (com UC21, UC22 e UC34)
 
@@ -326,7 +328,7 @@ UC44 Consultar relatórios                   (todos)
 |---|---|
 | **Ator** | Praticante |
 | **Pré-condição** | Sessão válida e conexão. |
-| **Fluxo principal** | 1. No primeiro acesso, o aluno sem perfil cai no questionário de boas-vindas, uma pergunta por tela: nome, nascimento, sexo, altura, objetivo, experiência, rotina (dias e tempo) e regiões com dor (opcional). 2. `SaveTrainingProfileUseCase` confere as faixas (idade 14 a 90, altura 120 a 230 cm, 2 a 6 dias, 20 a 120 min) e grava em `user_profiles`, preservando o que a IA aprendeu; `AtualizarNomeUseCase` grava o nome no `user_metadata` e na sessão do aparelho. 3. O app libera as outras telas. |
+| **Fluxo principal** | 1. No primeiro acesso, o aluno sem perfil cai no questionário de boas-vindas, uma pergunta por tela: nome, nascimento, sexo, altura, objetivo, experiência, rotina (dias e tempo) e regiões com dor (obrigatória: "Nenhuma" ou as regiões, que se excluem) com restrições (opcional). 2. `SaveTrainingProfileUseCase` confere as faixas (idade 14 a 90, altura 120 a 230 cm, 2 a 6 dias, 20 a 120 min) e grava em `user_profiles`, preservando o que a IA aprendeu; `AtualizarNomeUseCase` grava o nome no `user_metadata` e na sessão do aparelho. 3. O app libera as outras telas. |
 | **Alternativo A1 — dado fora da faixa** | Em 1, a mensagem diz o que corrigir antes de passar para a próxima pergunta, sem ida à rede. |
 | **Alternativo A2 — editar depois** | Pela aba Perfil → "Meus dados" (ou pelo atalho que aparece quando a geração recusa por falta de perfil), a pessoa muda o nome e qualquer resposta do perfil. |
 | **Alternativo A3 — sem conexão** | Se não der para conferir o perfil ao abrir, o app abre normal e pergunta de novo na próxima abertura com rede. |

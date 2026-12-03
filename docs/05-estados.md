@@ -120,6 +120,8 @@ stateDiagram-v2
 
 *Encontradas (última busca guardada)* mostra a data da busca (`cachedAt`), com as distâncias recalculadas para a posição **atual**. Se a pessoa saiu de perto e nenhuma academia guardada fica no raio, o estado é *Busca falhou*, e não "nenhuma academia", porque essa resposta seria falsa.
 
+*Encontradas* com a lista vazia é resposta verdadeira (a fonte respondeu e não há academia no mapa dela). Nesse caso a tela mostra "Nenhuma academia no raio" e o botão "Ver academias no Google Maps", que abre o Maps na posição atual; o estado do caso de uso não muda.
+
 ## 5.5 Pedido de geração de plano (`plan_generations`)
 
 Cada toque em "Gerar", "Pedir mudança" ou "Tentar de novo" é um pedido. A tabela é ao mesmo tempo a **fila** (pedidos `queued`) e a **base dos limites** (os pedidos `done` contam por avaliação, os que não são `error` contam por dia). Só o servidor escreve nela.

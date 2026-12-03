@@ -96,7 +96,10 @@ flowchart TD
     D5 -- Sim --> A12["Mostra a última busca, com a data dela"]
     D5 -- Não --> E2["Não deu pra buscar agora + Tentar de novo"]
     E2 --> A9
-    A10 --> A11["Mapa + lista por distância"]
+    A10 --> D6{"Achou alguma academia no raio?"}
+    D6 -- Sim --> A11["Mapa + lista por distância"]
+    D6 -- Não --> A13["Nenhuma no mapa + botão Ver academias no Google Maps"]
+    A13 --> End
     A12 --> A11
     A11 --> End((Fim))
 ```

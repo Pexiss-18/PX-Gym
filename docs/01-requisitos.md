@@ -26,7 +26,7 @@ Formato: `RFxx — Verbo + objeto + condição`. A coluna **UC** liga cada requi
 | RF01 | App deve autenticar o usuário por e-mail e senha, recusando e-mail malformado e senha vazia sem ir à rede | Alta | Visitante | UC01 |
 | RF02 | App deve criar conta validando formato de e-mail, senha com no mínimo 6 caracteres e confirmação de senha; se o provedor exigir confirmação por e-mail, deve avisar em vez de ficar carregando | Alta | Visitante | UC02 |
 | RF03 | App deve encerrar a sessão com confirmação, inclusive sem rede | Média | Praticante | UC03 |
-| RF04 | App deve manter a sessão entre aberturas, abrindo direto na área logada, mesmo offline | Alta | Praticante | UC01 |
+| RF04 | App deve manter a sessão entre aberturas, abrindo direto na área logada, mesmo offline; com rede, deve conferir se o provedor ainda tem a sessão e, se não tiver, voltar ao login em vez de ficar logado sem conseguir salvar | Alta | Praticante | UC01 |
 
 ### Treino
 
@@ -47,7 +47,7 @@ Formato: `RFxx — Verbo + objeto + condição`. A coluna **UC** liga cada requi
 
 | ID | Descrição | Prioridade | Ator/Origem | UC |
 |---|---|---|---|---|
-| RF21 | App deve perguntar, num questionário de boas-vindas no primeiro acesso do aluno (uma pergunta por tela), o nome e o perfil de treino, e deixar editar tudo depois em "Meus dados"; deve salvar o perfil de treino (sexo, nascimento, altura, objetivo, nível, dias por semana, minutos por treino, regiões com dor e restrições), com idade entre 14 e 90 anos, altura entre 120 e 230 cm, 2 a 6 dias e 20 a 120 minutos, preservando o que a IA aprendeu nos pedidos de mudança | Alta | Praticante | UC23 |
+| RF21 | App deve perguntar, num questionário de boas-vindas no primeiro acesso do aluno (uma pergunta por tela), o nome e o perfil de treino, e deixar editar tudo depois em "Meus dados"; deve salvar o perfil de treino (sexo, nascimento, altura, objetivo, nível, dias por semana, minutos por treino, regiões com dor, com a opção "Nenhuma", e restrições), com idade entre 14 e 90 anos, altura entre 120 e 230 cm, 2 a 6 dias e 20 a 120 minutos, preservando o que a IA aprendeu nos pedidos de mudança | Alta | Praticante | UC23 |
 | RF22 | App deve registrar a avaliação corporal digitada (peso obrigatório entre 30 e 300 kg; gordura entre 2% e 70%; massa muscular menor que o peso; medidas entre 10 e 250 cm; data que não esteja no futuro), já como revisada | Alta | Praticante | UC24 |
 | RF23 | App deve ler o PDF da avaliação com IA e preencher o formulário com os números lidos, para a pessoa conferir antes de salvar; recusa arquivo que não é PDF ou que passa de 15 MB, e o servidor limita a 6 leituras por dia | Média | Praticante | UC25 |
 | RF16 | App deve listar as avaliações com a origem (PDF ou digitada) e o status | Média | Praticante | UC15 |
@@ -73,7 +73,7 @@ Formato: `RFxx — Verbo + objeto + condição`. A coluna **UC** liga cada requi
 
 | ID | Descrição | Prioridade | Ator/Origem | UC |
 |---|---|---|---|---|
-| RF18 | App deve encontrar academias num raio de 4 km a partir da localização atual, em mapa e lista ordenada por distância, sem estúdios, trilhas e outros lugares que não são academia; se todas as fontes caírem, mostra a última busca guardada, recalculada para a posição atual e com a data dela | Média | Praticante | UC17, UC18 |
+| RF18 | App deve encontrar academias num raio de 4 km a partir da localização atual, em mapa e lista ordenada por distância, sem estúdios, trilhas e outros lugares que não são academia; se todas as fontes caírem, mostra a última busca guardada, recalculada para a posição atual e com a data dela; se o OpenStreetMap não tiver nenhuma academia no raio, oferece abrir a mesma busca no Google Maps | Média | Praticante | UC17, UC18 |
 | RF19 | App deve sincronizar automaticamente séries, exclusões, fotos pendentes, fotos apagadas e fotos a restaurar ao abrir, ao reconectar e ao voltar ao primeiro plano | Alta | Sistema de Sincronização | UC20–UC22, UC34 |
 | RF20 | App deve mostrar quantos registros estão pendentes e permitir sincronizar manualmente, diferenciando "sem conexão" de "servidor não respondeu" | Média | Praticante | UC19 |
 
@@ -100,7 +100,7 @@ Formato: `RNFxx — categoria: descrição + critério mensurável`. Todas as ca
 | RNF01 | Offline-first | Com o aparelho em modo avião, 100% das ações do fluxo de treino (RF06–RF12, RF30, RF31) e das fotos (RF13, RF14, RF32) funcionam e ficam gravadas; nada se perde ao fechar o app. | Alta | Equipe |
 | RNF02 | Offline-first | Telas que dependem de rede (Avaliações, Progresso, Nutrição, geração de planos, Academias) nunca ficam com spinner infinito: mostram estado de erro com explicação e ação de repetir. Sem internet, os casos de uso de geração e leitura de PDF recusam **antes** de chamar o servidor. | Alta | Equipe |
 | RNF03 | Permissões | Câmera e localização são pedidas **só** na tela que as usa e **só** depois de um toque do usuário, nunca na abertura do app. Toda tela de permissão tem saída ("Agora não"); permissão bloqueada de vez oferece "Abrir configurações". Os textos de permissão, em pt-BR, explicam a finalidade (declarados no `app.json`). | Alta | Equipe |
-| RNF04 | Privacidade | Localização só em primeiro plano ("when in use"), leitura pontual, precisão `Balanced`. A posição da busca de academias não é gravada. O local da foto fica só no SQLite do aparelho: não sobe com a imagem e não volta na restauração. | Alta | Equipe |
+| RNF04 | Privacidade | Localização só em primeiro plano ("when in use"), leitura pontual, precisão `Balanced`. A posição da busca de academias não é gravada nem enviada; só sai do aparelho se a pessoa tocar em "Ver academias no Google Maps", que abre o Maps já nela. O local da foto fica só no SQLite do aparelho: não sobe com a imagem e não volta na restauração. | Alta | Equipe |
 | RNF05 | Bateria e dados | Sincronização só por gatilhos (abertura, reconexão, foreground, manual), sem polling. A galeria lê o arquivo local (0 bytes de rede para rolar). Foto em 1080×1920, JPEG 92% (cerca de 0,3 a 0,5 MB). Os bytes vão do aparelho direto ao R2 por URL assinada, sem passar pelo JavaScript nem pelo servidor. | Média | Equipe |
 | RNF06 | Armazenamento local | Fotos no diretório de documentos do app (nunca no cache, que o sistema pode limpar). Tombstones são apagados depois da confirmação remota. Não há política de limpeza de dados antigos, porque uma série ocupa cerca de 200 bytes e o treino em cache é uma linha por pessoa. Fica registrado como trabalho futuro. | Baixa | Equipe |
 | RNF07 | Sincronização / consistência | Id UUID gerado no cliente e envio por `upsert onConflict: id`, então reenviar N vezes é o mesmo que enviar 1. Política *last-write-wins* por linha. Séries e fotos são imutáveis (corrigir é apagar e registrar de novo), então não há edição concorrente a resolver. Ordem: pendentes antes de exclusões nas séries e exclusões antes de envios nas fotos, para liberar espaço. Falha mantém tudo `pending`. | Alta | Equipe |

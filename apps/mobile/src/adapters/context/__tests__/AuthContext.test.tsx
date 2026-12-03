@@ -147,6 +147,40 @@ describe("AuthProvider + useAuth (Context API)", () => {
     expect(sessoes.sessao).toBeNull();
   });
 
+  it("atualizarNome troca o nome na árvore e no aparelho; recusa e falha viram mensagem", async () => {
+    const { Providers, sessoes } = montar({ logado: ALUNO });
+    const { result } = await renderHook(() => useAuth(), { wrapper: Providers });
+    await waitFor(() => expect(result.current?.sessao).toBeTruthy());
+
+    let r: { erro: string | null } = { erro: null };
+    await act(async () => {
+      r = await result.current.atualizarNome("  Ana   Souza ");
+    });
+    expect(r.erro).toBeNull();
+    expect(result.current.sessao?.usuario.nome).toBe("Ana Souza");
+    expect(sessoes.sessao?.usuario.nome).toBe("Ana Souza");
+
+    await act(async () => {
+      r = await result.current.atualizarNome("a");
+    });
+    expect(r.erro).toMatch(/Digite seu nome/);
+    expect(result.current.sessao?.usuario.nome).toBe("Ana Souza");
+  });
+
+  it("atualizarNome sem rede (use case lançou) avisa em vez de travar", async () => {
+    const { Providers } = montar({
+      logado: ALUNO,
+      servicosAuth: { atualizarNome: { execute: jest.fn().mockRejectedValue(new Error("offline")) } },
+    });
+    const { result } = await renderHook(() => useAuth(), { wrapper: Providers });
+    await waitFor(() => expect(result.current?.sessao).toBeTruthy());
+    let r: { erro: string | null } = { erro: null };
+    await act(async () => {
+      r = await result.current.atualizarNome("Ana");
+    });
+    expect(r.erro).toMatch(/Sem conexão/);
+  });
+
   it("fora do provider (ou da área logada) é erro de programação", async () => {
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     await expect(renderHook(() => useAuth())).rejects.toThrow(/AuthProvider/);

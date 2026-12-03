@@ -9,7 +9,7 @@ Esta é a visão estrutural do monorepo, a materialização das camadas da [§10
 ```mermaid
 flowchart TB
     subgraph UI["UI · Expo Router (apps/mobile/src/app, components, adapters/screens)"]
-        Screens["Telas: Início, Treino, Exercício, Nutrição, Avaliações, Nova avaliação, Perfil de treino, Fotos, Câmera, Scanner, Academias, Configurações, Relatórios, Login"]
+        Screens["Telas: Início, Treino, Exercício, Nutrição, Avaliações, Nova avaliação, Boas-vindas (questionário), Meus dados, Fotos, Câmera, Scanner, Academias, Configurações, Relatórios, Login e Cadastro"]
         Hooks["Hooks de leitura: useTodayWorkout, useLoadProgression, usePendingSync, useProgressPhotos, useAssessments, useLatestPlan, useRelatorio"]
         SyncHook["useWorkoutSync (Sistema de Sincronização)"]
     end
@@ -24,7 +24,7 @@ flowchart TB
     end
 
     subgraph Core["@px/core · domain + application (packages/core)"]
-        UseCases["Use cases: RegisterSet, SyncPendingSetLogs, GenerateWorkoutPlan, LoadActiveWorkoutPlan, GenerateDietPlan, SaveTrainingProfile, RegisterManualAssessment, ReadAssessmentPdf, Save/Sync/Delete/RestoreProgressPhoto, FindNearbyGyms, AutenticarUsuario, relatório do ciclo"]
+        UseCases["Use cases: RegisterSet, SyncPendingSetLogs, GenerateWorkoutPlan, LoadActiveWorkoutPlan, GenerateDietPlan, SaveTrainingProfile, RegisterManualAssessment, ReadAssessmentPdf, Save/Sync/Delete/RestoreProgressPhoto, FindNearbyGyms, AutenticarUsuario, RestaurarSessao, AtualizarNome, relatório do ciclo"]
         Entities["Entities e VOs: SetLog, Load, WorkoutPlan, TrainingProfile, BodyAssessment, NutritionPlan, ProgressPhoto, Gym, Sessao, CicloAvaliacao, Criterio, Assinatura"]
         Services["Serviços: treino-do-dia, avaliacao-nova, enquadramento-foto, load-progression, streak, body-history, regras do ciclo"]
         Ports[["Ports (domain/contracts): repositórios, gateways, Clock, IdGenerator, ConnectivityStatus"]]
@@ -43,7 +43,7 @@ flowchart TB
         SyncImpl["SupabaseWorkoutSyncGateway"]
         AuthImpl["SupabaseAuthGateway"]
         RemoteRepos["SupabaseAssessmentRepository, SupabaseNutritionPlanRepository, SupabaseTrainingProfileRepository, SupabaseWorkoutPlanRepository"]
-        FnGw["SupabasePlanGenerationGateway, SupabaseAssessmentPdfReader, SupabaseProgressPhotoStore"]
+        FnGw["SupabasePlanGenerationGateway, SupabaseAssessmentPdfReader, SupabaseProgressPhotoStore, SupabaseGymFinder (desligado)"]
         Client["createPxSupabaseClient"]
     end
 
@@ -104,6 +104,7 @@ flowchart LR
             GP["generate-plan"]
             EA["extract-assessment"]
             PS["photo-storage"]
+            NG["nearby-gyms (pronta, desligada)"]
         end
         subgraph Shared["supabase/functions/_shared"]
             Plano["plano: acervo (25 artigos), catálogo (58 exercícios), esquema, prompt, regras, gerar-plano"]
@@ -111,6 +112,7 @@ flowchart LR
             IAp[["ia: ProvedorIA, gerarComReserva"]]
             Gem["ia/gemini.ts (Interactions API)"]
             Fotos["fotos: r2 (assinatura SigV4), alerta (ntfy)"]
+            Acad["academias: places (Google Places API New)"]
         end
         PG[("Postgres + RLS + RPCs")]
         Auth["Auth (JWT)"]
@@ -120,6 +122,7 @@ flowchart LR
     Gemini["Google Gemini Flash-Lite"]
     R2[("Cloudflare R2: px-gym-fotos")]
     Ntfy["ntfy (administrador)"]
+    Places["Google Places (exige faturamento)"]
 
     Gw --> GP
     Gw --> EA
@@ -141,9 +144,15 @@ flowchart LR
     GP --> Auth
     PS --> Auth
     PS --> PG
+    Gw -.-> NG
+    NG --> Acad
+    Acad --> Places
+    NG --> Auth
 ```
 
 O desenho do servidor repete o do app em pequeno. `ProvedorIA` é o port da IA: `generate-plan` e `extract-assessment` só conhecem ele, e trocar de modelo ou de empresa é escrever outro adapter no lugar de `gemini.ts`. As regras (`regras.ts`) não importam o provedor, e os testes Deno as exercitam com um provedor falso. O Deno não importa o workspace `@px/core`, por isso os esquemas e o catálogo vivem em `_shared` e espelham os tipos do core. As faixas do perfil, por exemplo, estão nos três lugares (banco, função e caso de uso) com a mesma regra.
+
+A `nearby-gyms` (linha tracejada) busca academias pelo Google Places com a chave só no servidor. Ela está pronta e testada, mas desligada: o Google exige faturamento ativo, e o app só a chama com `EXPO_PUBLIC_BUSCA_GOOGLE=1`. Enquanto isso, onde o OpenStreetMap não tem dados, o app abre a busca no Google Maps por link, sem chave.
 
 ## Regras de leitura (e como são garantidas)
 
@@ -153,7 +162,7 @@ O desenho do servidor repete o do app em pequeno. `ProvedorIA` é o port da IA: 
 | Telas não fazem SQL nem chamam o Supabase | **Cumprida**: leituras reativas moram em `lib/use-*.ts`, leituras remotas em `lib/remote.ts` e `lib/plans.ts` | `grep -rlE 'from "(drizzle-orm\|@/db)' apps/mobile/src/app` → só `_layout.tsx` (migrations no boot); `grep -rlE 'supabase\|@px/db' apps/mobile/src/app apps/mobile/src/adapters/screens` → nada |
 | `expo-*` nas telas só onde é UI ou entrada do usuário | **Cumprida**, com exceções justificadas: `expo-camera` (preview `<CameraView>` na câmera e no scanner), `expo-document-picker` e `expo-file-system` (a Nova avaliação lê os bytes do PDF escolhido), `expo-haptics`, `expo-image`, `expo-constants` (versão) | `grep -rhoE 'from "expo-[a-z-]+"' apps/mobile/src/app \| sort \| uniq -c` |
 | O "onde SQLite e Supabase se encontram" é um lugar só por assunto | **Cumprida**: os composition roots de `apps/mobile/src/lib` e `apps/mobile/src/adapters/composicao.ts` | leitura de `workout.ts`, `plans.ts`, `photos.ts` |
-| Chaves de servidor fora do app | **Cumprida**: `GEMINI_API_KEY`, `R2_*`, `NTFY_TOPIC` e `service_role` só como *secrets* das Edge Functions | `grep -rn "GEMINI\|R2_\|service_role" apps/mobile/src` → nada |
+| Chaves de servidor fora do app | **Cumprida**: `GEMINI_API_KEY`, `R2_*`, `NTFY_TOPIC`, `GOOGLE_PLACES_KEY` e `service_role` só como *secrets* das Edge Functions (o app só cita o nome da última num comentário) | `grep -rn "GEMINI\|R2_\|service_role" apps/mobile/src` → nada |
 
 ## Detalhes por plataforma e por modo
 

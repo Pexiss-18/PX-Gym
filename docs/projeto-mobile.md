@@ -53,7 +53,7 @@ A coluna "offline" indica o comportamento sem conexão; a justificativa de cada 
 |---|---|---|
 | Entrar ou criar conta | Autentica com e-mail e senha; a sessão fica guardada cifrada no aparelho. | Só reabrir |
 | Ver o dia | Abre o app e vê sequência de dias treinados, faixa da semana, treino do dia, resumo corporal e meta de calorias. | Parcial |
-| Preencher o perfil de treino | Informa objetivo, experiência, dias por semana, tempo por treino, idade, altura e regiões com dor. | Não |
+| Responder o questionário de boas-vindas | No primeiro acesso, responde uma pergunta por tela: nome, nascimento, sexo, altura, objetivo, experiência, rotina e regiões com dor (ou "Nenhuma"). Tudo fica editável depois em "Meus dados". | Não |
 | Registrar a avaliação corporal | Digita peso, gordura, massa muscular e medidas, ou envia o PDF da bioimpedância e confere o que a IA leu. | Não |
 | Gerar o treino ou a dieta | Pede à IA o treino da semana ou a dieta com cardápio, a partir da avaliação mais recente. | Não |
 | Pedir mudança no plano | Escreve "minha academia não tem leg press" ou "não como carne vermelha" e recebe o plano ajustado. | Não |
@@ -67,7 +67,7 @@ A coluna "offline" indica o comportamento sem conexão; a justificativa de cada 
 | Ver, ampliar e apagar fotos | Revisa as fotos por data, abre em tela cheia com data e local e apaga as que não quer. | **Sim** |
 | Acompanhar composição corporal | Vê gráficos de peso, gordura e massa magra e a variação das medidas. | Não |
 | Consultar a dieta e o cardápio | Vê as metas do dia e o cardápio, que alterna as opções de cada refeição ao longo da semana. | Não |
-| Encontrar academias por perto | Usa o GPS para listar e mapear academias num raio de 4 km. | Última busca |
+| Encontrar academias por perto | Usa o GPS para listar e mapear academias num raio de 4 km; se o mapa não conhece nenhuma ali, abre a busca no Google Maps. | Última busca |
 | Conferir a sincronização | Vê quantos registros ainda estão pendentes e força um envio manual. | **Sim** |
 | Fechar o relatório do ciclo | Aluno registra treinos e assina; personal avalia e assina; coordenação aprova ou devolve. | Em memória |
 
@@ -85,22 +85,23 @@ A navegação é organizada em três camadas do Expo Router: um **Stack raiz**, 
 
 | Tela | Rota / arquivo | Papel |
 |---|---|---|
-| Login | `(auth)/login` | E-mail e senha; entrada padrão de quem não tem sessão. |
+| Login | `(auth)/login` | Marca no topo, e-mail e senha (com mostrar e ocultar); entrada padrão de quem não tem sessão. |
 | Cadastro | `(auth)/cadastro` | Criação de conta no Supabase Auth. |
+| Boas-vindas | `(app)/boas-vindas` | Questionário do primeiro acesso, uma pergunta por tela; enquanto não é respondido, é a única tela da área logada. |
 | Código do personal | `(auth)/token` | Entrada do personal sem conta, com o código que o aluno gerou. |
 | Início | `(app)/(tabs)/index` | Sequência de dias, faixa da semana, treino do dia, resumo corporal e meta de calorias. |
 | Treino do dia | `(app)/(tabs)/treino/index` | Plano ativo, escolha do dia, exercícios com progresso, gerar e pedir mudança, atalho para o QR. |
 | Exercício | `(app)/(tabs)/treino/[exercicioId]` | Série a série: carga, marcação, descanso, curva de progressão e guia de execução. |
 | Nutrição | `(app)/(tabs)/nutricao` | Meta diária, macros, orientação, cardápio do dia; gerar e pedir mudança. |
-| Perfil | `(app)/(tabs)/perfil` | Identidade da conta e atalhos para perfil de treino, fotos e configurações. |
-| Perfil de treino | `(app)/perfil-treino` | O que a IA precisa saber para montar o treino e a dieta. |
+| Perfil | `(app)/(tabs)/perfil` | Identidade da conta e atalhos para Meus dados, fotos e configurações. |
+| Meus dados | `(app)/perfil-treino` | Nome e respostas do questionário, editáveis: o que a IA precisa saber para montar o treino e a dieta. |
 | Progresso | `(app)/progresso` | Gráficos de peso, gordura e massa magra; variação das medidas. |
 | Avaliações | `(app)/avaliacoes/index` | Histórico de avaliações com origem (PDF ou digitada) e status. |
 | Nova avaliação | `(app)/avaliacoes/nova` | Envio do PDF (a IA preenche) ou digitação; a pessoa confere e salva. |
 | Fotos de progresso | `(app)/fotos` | Galeria local por data, com indicador de sincronização e visualizador em tela cheia. |
 | Câmera | `(app)/camera` | Captura da foto de progresso (tela cheia), com as faixas do recorte 9:16. |
 | Leitor de QR | `(app)/scanner` | Leitura do QR do aparelho (tela cheia). |
-| Academias por perto | `(app)/academias` | Mapa e lista de academias próximas pelo GPS. |
+| Academias por perto | `(app)/academias` | Mapa e lista de academias próximas pelo GPS; sem resultado, botão para o Google Maps. |
 | Configurações | `(app)/configuracoes` | Conta, estado da sincronização, envio manual e versão. |
 | Relatórios do ciclo | `(app)/relatorios/…` | Histórico, relatório, treinos do ciclo, avaliação e assinatura. |
 
@@ -125,7 +126,8 @@ src/app/_layout.tsx            Stack raiz · AuthProvider · CasosDeUsoProvider
     │   │   └── [exercicioId].tsx  rota dinâmica
     │   ├── nutricao.tsx
     │   └── perfil.tsx
-    ├── perfil-treino.tsx
+    ├── boas-vindas.tsx        questionário do primeiro acesso
+    ├── perfil-treino.tsx      Meus dados
     ├── progresso.tsx
     ├── avaliacoes/_layout.tsx  Stack: lista e nova avaliação
     │   ├── index.tsx
@@ -152,6 +154,8 @@ src/app/_layout.tsx            Stack raiz · AuthProvider · CasosDeUsoProvider
 #### Rotas protegidas
 
 A proteção é declarativa, no layout raiz: `Stack.Protected` monta o grupo `(app)` apenas quando existe sessão e o grupo `(auth)` apenas quando não existe. Não há redirecionamento manual espalhado pelas telas. Quem sai da conta simplesmente vê o grupo protegido desmontar, e nenhuma tela interna continua no ar.
+
+Dentro da área logada, o mesmo mecanismo cuida do questionário de boas-vindas. O `PerfilInicialProvider` descobre se o aluno já tem perfil de treino; enquanto não tem, o Drawer monta só a tela `boas-vindas` (`Drawer.Protected`), sem gesto lateral, e as outras telas nem existem. Ao terminar, uma marca no aparelho libera o resto. Se a rede falhar na hora de conferir, o app abre normal e pergunta de novo na próxima vez.
 
 ```tsx
 // src/app/_layout.tsx — a sessão vem do AuthContext (AutenticarUsuarioUseCase)
@@ -337,6 +341,8 @@ Sim, o app tem login: **e-mail e senha via Supabase Auth**. A sessão é o que a
 
 A persistência da sessão precisou de um cuidado específico. O armazenamento seguro do sistema (Keychain no iOS, Keystore no Android) tem limite prático de cerca de 2 KB por valor, pequeno demais para a sessão do Supabase. A solução implementada é o padrão **LargeSecureStore**: gera-se uma chave AES-256, ela é guardada no armazenamento seguro do sistema, e a sessão é gravada *cifrada* (AES-CTR) no armazenamento comum. A credencial nunca toca o disco em texto puro. O *refresh* automático do token só roda com o app em primeiro plano.
 
+Como a sessão do domínio e a do supabase-js ficam guardadas separadas, as duas podem se desencontrar, e aí o app parecia logado, mas o banco recusava tudo pela RLS. Ao abrir, o app pergunta ao Supabase se a sessão daquele usuário ainda existe; se não existe, volta ao login. Sem rede para conferir, mantém a sessão, para não quebrar o uso offline.
+
 No banco, **todas as tabelas têm Row Level Security habilitada**. As de dados do usuário têm políticas de dono; as de controle (pedidos, treinos, reservas, alertas) só são legíveis pelo dono, ou nem isso, e só o servidor escreve nelas. Nos arquivos, as políticas de Storage comparam a **primeira pasta do caminho** com o identificador do usuário autenticado, de modo que ninguém lê o PDF de outra pessoa mesmo conhecendo o caminho. As fotos no R2 não têm acesso público: o app só alcança um arquivo por uma URL assinada, válida por cinco minutos, que a Edge Function `photo-storage` emite para a pasta do próprio usuário.
 
 ```sql
@@ -398,7 +404,7 @@ A captura é **pontual e apenas em primeiro plano**. Não há rastreamento em se
 
 - **Precisão "balanceada"**, e não a máxima: para um raio de busca de 4 km, a precisão de alguns metros do GPS fino seria desperdício de tempo e bateria.
 - **Plano B para o fix que não sai.** GPS frio, ambiente fechado ou emulador podem fazer a leitura de posição atual falhar. Nesse caso o app cai na última posição conhecida do sistema, sem limite de idade: para um raio de 4 km ela serve tão bem quanto uma leitura nova, e é melhor que uma tela de erro.
-- **Fontes de dados sem chave e sem custo, em cadeia.** As academias vêm do OpenStreetMap: primeiro o Overpass principal (o mais completo), depois o Nominatim (o mais estável) e por fim os espelhos do Overpass. A primeira que responder vale. A busca que deu certo fica guardada no aparelho; se todas as fontes caírem, a tela mostra a última busca, recalculada para a posição atual e com a data dela. Um adaptador para a Google Places API está implementado e desligado, pronto para ser ligado se um dia houver faturamento: a tela não muda, só o adaptador.
+- **Fontes de dados sem chave e sem custo, em cadeia.** As academias vêm do OpenStreetMap: primeiro o Overpass principal (o mais completo), depois o Nominatim (o mais estável) e por fim os espelhos do Overpass. A primeira que responder vale. A busca que deu certo fica guardada no aparelho; se todas as fontes caírem, a tela mostra a última busca, recalculada para a posição atual e com a data dela. Onde o OpenStreetMap não conhece as academias da cidade, como em Cambuquira (MG), a tela diz isso e oferece "Ver academias no Google Maps", que abre o Maps já na posição, sem chave e sem custo. A busca pelo Google Places também está pronta, numa Edge Function (`nearby-gyms`) com a chave só no servidor, e desligada até haver faturamento no Google Cloud: ligar é mudar uma variável, a tela não muda.
 - **Mapa nativo por plataforma:** Apple Maps no iOS e MapLibre com tiles vetoriais do OpenStreetMap (OpenFreeMap) no Android, só com ruas e nomes, resolvidos por extensão de arquivo de plataforma, sem `if` espalhado pela tela.
 
 Como toda a tela depende de rede e de sensor, ela trata os fracassos separadamente: "não achamos sua localização" e "não deu pra buscar agora" são mensagens diferentes, com ação de repetir.
@@ -469,7 +475,7 @@ A separação segue **ports & adapters** (arquitetura limpa). O domínio declara
 
 *Figura 5 — Direção das dependências. Nos testes, os adaptadores reais são substituídos por implementações falsas em memória; é o que permite testar sincronização, geração de plano e progressão de carga sem banco, sem rede, sem IA e sem emulador.*
 
-O ganho prático dessa separação é testabilidade. São **770 testes automatizados**, todos rodando em segundos: 453 no domínio e nos casos de uso (com 95% das linhas cobertas), 67 nos adaptadores do Supabase, 191 no app (repositórios contra SQLite real, gateways, hooks, telas e um fluxo ponta a ponta do relatório) e 59 nas Edge Functions. Eles cobrem o comportamento da sincronização (offline, erro, tombstones, restauração de fotos), o treino do dia, as regras da IA, o relatório do ciclo e as permissões.
+O ganho prático dessa separação é testabilidade. São **807 testes automatizados**, todos rodando em segundos: 472 no domínio e nos casos de uso (com 96% das linhas cobertas), 72 nos adaptadores do Supabase, 201 no app (repositórios contra SQLite real, gateways, hooks, telas e um fluxo ponta a ponta do relatório) e 62 nas Edge Functions. Eles cobrem o comportamento da sincronização (offline, erro, tombstones, restauração de fotos), o treino do dia, as regras da IA, o relatório do ciclo e as permissões.
 
 Outra consequência do desenho é o **modo mock**. Com `EXPO_PUBLIC_MODO_MOCK=1`, o app troca os adaptadores reais por implementações em memória, sem abrir o SQLite nem criar o cliente do Supabase. O login passa a ser por contas de demonstração, e o GPS e as fotos são simulados. É o mesmo domínio e as mesmas telas, sem nenhuma dependência externa: foi assim que a fase "domínio e interface primeiro" foi construída e apresentada. O padrão é o modo real.
 
@@ -542,4 +548,4 @@ Quem fez bioimpedância recebe um PDF. O app sobe o arquivo para a pasta da pess
 
 Cada plano guarda de qual avaliação veio. Quando chega uma avaliação revisada mais nova que a do plano ativo, as abas Treino e Nutrição mostram o cartão **"Avaliação nova"**, com o botão para atualizar. O cartão nunca gera sozinho, porque cada geração do zero conta no limite.
 
-> **Estado atual do projeto.** Estão implementados: autenticação com sessão cifrada e rotas protegidas; treino e dieta gerados por IA com regras de conferência, pedido de mudança, fila e limites; treino do dia montado do plano e do histórico, disponível offline; registro de série offline com progressão de carga; sincronização por gatilhos com tombstones; avaliação digitada ou lida do PDF; fotos em 9:16 com local, envio diferido ao R2, exclusão e restauração; leitor de QR; guia de execução; busca de academias com fontes em cadeia; painéis de progresso; o relatório do ciclo com persistência, código do personal e PDF; recuperação de senha por código; e 770 testes automatizados. O próximo passo é testar ponta a ponta em aparelho.
+> **Estado atual do projeto.** Estão implementados: autenticação com sessão cifrada, conferida com o Supabase ao abrir, e rotas protegidas; questionário de boas-vindas com os dados editáveis depois; treino e dieta gerados por IA com regras de conferência, pedido de mudança, fila e limites; treino do dia montado do plano e do histórico, disponível offline; registro de série offline com progressão de carga; sincronização por gatilhos com tombstones; avaliação digitada ou lida do PDF; fotos em 9:16 com local, envio diferido ao R2, exclusão e restauração; leitor de QR; guia de execução; busca de academias com fontes em cadeia; painéis de progresso; o relatório do ciclo com persistência, código do personal e PDF; recuperação de senha por código; e 807 testes automatizados. O APK 1.0.0 (versionCode 4) foi instalado e aberto em aparelho Android. O próximo passo é automatizar esse teste ponta a ponta em aparelho.

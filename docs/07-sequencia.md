@@ -198,6 +198,11 @@ sequenceDiagram
         C -->> B: found {center, gyms, cachedAt} ou search-failed
     end
     B -->> P: mapa + lista por distância (com a data, se veio da última busca)
+    opt lista vazia (o mapa não conhece academias ali)
+        B -->> P: botão "Ver academias no Google Maps"
+        P ->> B: toca o botão
+        B ->> P: Linking.openURL(linkAcademiasNoMaps(center))
+    end
 ```
 
 ## 7.5 UC01 — Entrar (com falha de rede)

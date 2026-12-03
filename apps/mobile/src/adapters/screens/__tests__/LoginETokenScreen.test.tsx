@@ -35,6 +35,27 @@ describe("LoginScreen", () => {
     expect(sessoes.sessao?.usuario.email).toBe("aluno@pxgym.dev");
   });
 
+  it("o olho mostra e esconde a senha; Enter no teclado também entra", async () => {
+    const { renderizar } = montar();
+    await renderizar(
+      <>
+        <LoginScreen onCriarConta={jest.fn()} onEsqueciSenha={jest.fn()} onAcessoPersonal={jest.fn()} />
+        <QuemEsta />
+      </>,
+    );
+    const senha = screen.getByLabelText("Senha");
+    expect(senha.props.secureTextEntry).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "Mostrar senha" }));
+    expect(screen.getByLabelText("Senha").props.secureTextEntry).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Ocultar senha" }));
+    expect(screen.getByLabelText("Senha").props.secureTextEntry).toBe(true);
+
+    await fireEvent.changeText(screen.getByLabelText("E-mail"), "aluno@pxgym.dev");
+    await fireEvent.changeText(screen.getByLabelText("Senha"), SENHA_DEMO);
+    await fireEvent(screen.getByLabelText("Senha"), "submitEditing");
+    expect(await screen.findByText("logado: aluno")).toBeTruthy();
+  });
+
   it("senha errada mostra a mensagem e continua deslogado", async () => {
     const { renderizar } = montar();
     await renderizar(

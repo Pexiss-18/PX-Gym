@@ -2,7 +2,7 @@
 
 Especificação do aplicativo **Px GYM** (Expo/React Native, offline-first), produzida a partir do skill `mobile-design-doc`: UML (requisitos → casos de uso → classes → objetos → estados → fronteira/controle/entidade → sequência → atividades → componentes) + DDD, Clean Architecture e TDD.
 
-A fonte é o código real deste repositório: cada diagrama cita as classes, arquivos e testes correspondentes. **Atualizada em 01/12/2026**, na preparação do APK 1.0.0, com 770 testes passando.
+A fonte é o código real deste repositório: cada diagrama cita as classes, arquivos e testes correspondentes. **Atualizada em 03/12/2026**, com o APK 1.0.0 (versionCode 4) e 807 testes passando.
 
 ## Índice
 
@@ -45,7 +45,7 @@ O SQLite do aparelho é a fonte da verdade no treino; o Supabase é destino even
 | Conflito | Last-write-wins por `updated_at` | LWW por linha via `upsert onConflict: id` | Registros imutáveis dispensam `updated_at` |
 | Testes | Jest + Testing Library (+ Detox) | Jest (ts-jest) em Node, `jest-expo` + Testing Library para hooks, telas e E2E em memória; Deno test nas Edge Functions | Sem E2E em aparelho ([§10](10-implementacao.md#lacunas-e-próximos-passos)) |
 | Mapa | — | Apple Maps (iOS) / MapLibre + tiles vetoriais OpenFreeMap (Android) | Sem billing no Google Cloud |
-| Academias | — | OpenStreetMap: Overpass, Nominatim e espelhos, com a última busca guardada | Gratuito e sem chave |
+| Academias | — | OpenStreetMap: Overpass, Nominatim e espelhos, com a última busca guardada; sem resultado, link para o Google Maps | Gratuito e sem chave; Google Places pronto numa Edge Function, desligado (exige faturamento) |
 
 ## Checklist do skill
 
@@ -65,7 +65,7 @@ O SQLite do aparelho é a fonte da verdade no treino; o Supabase é destino even
 | 12 | Componentes com camadas e gateways (câmera/localização/auth/sync) | ✔ [§9](09-componentes.md) |
 | 13 | Mapeamento DDD (aggregates, entidades, VOs, repositories, gateways) | ✔ [§10](10-implementacao.md#ddd) |
 | 14 | Camadas da Clean Architecture sem SDK/ORM vazando para o domínio | ✔ [§10](10-implementacao.md#clean-architecture), verificável por `grep` |
-| 15 | Plano de testes TDD por caso de uso | ✔ [§10](10-implementacao.md#tdd): 770 testes, telas e E2E em memória; falta E2E em aparelho |
+| 15 | Plano de testes TDD por caso de uso | ✔ [§10](10-implementacao.md#tdd): 807 testes, telas e E2E em memória; falta E2E em aparelho |
 
 ## Como rodar as verificações
 

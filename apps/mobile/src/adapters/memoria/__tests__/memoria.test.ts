@@ -5,6 +5,7 @@ import { criarComposicao } from "../../composicao";
 import { criarDadosDemo, TOKEN_DEMO } from "../dados-demo";
 import {
   AuthGatewayStub,
+  CODIGO_DEMO,
   LOCAL_DEMO,
   LocationGatewaySimulado,
   PdfGatewaySimulado,
@@ -102,6 +103,19 @@ describe("gateways simulados", () => {
     expect(await auth.signIn("personal@pxgym.dev", "errada")).toEqual({ ok: false, reason: "invalid-credentials" });
     expect(await auth.signIn("ninguem@pxgym.dev", SENHA_DEMO)).toEqual({ ok: false, reason: "invalid-credentials" });
     await expect(auth.signOut()).resolves.toBeUndefined();
+  });
+
+  it("stub de auth: troca e recuperação de senha, nome e sessão do provedor", async () => {
+    const auth = new AuthGatewayStub(0);
+    expect(await auth.changePassword("aluno@pxgym.dev", SENHA_DEMO)).toEqual({ ok: true });
+    expect(await auth.changePassword("aluno@pxgym.dev", "errada")).toEqual({ ok: false, reason: "invalid-credentials" });
+    expect(await auth.requestPasswordReset()).toEqual({ ok: true });
+    expect(await auth.verifyRecoveryCode("aluno@pxgym.dev", CODIGO_DEMO)).toEqual({ ok: true });
+    expect(await auth.verifyRecoveryCode("aluno@pxgym.dev", "000000")).toEqual({ ok: false, reason: "invalid-code" });
+    expect(await auth.setRecoveredPassword()).toEqual({ ok: true });
+    expect(await auth.updateName()).toEqual({ ok: true });
+    // sem provedor de verdade, a sessão do aparelho nunca é derrubada
+    expect(await auth.sessionStatus()).toBe("active");
   });
 
   it("stub de cadastro: e-mail de demo já existe; novo pede confirmação", async () => {

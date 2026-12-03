@@ -5,13 +5,14 @@ Aplicativo de musculação que reúne num só lugar a **evolução corporal**, a
 ## Funcionalidades
 
 - **Treino offline-first:** registro de séries e cargas durante o treino, inclusive em modo avião, com meta de carga tirada da última sessão, cronômetro de descanso e curva de progressão por exercício
+- **Questionário de boas-vindas** no primeiro acesso (nome, nascimento, sexo, altura, objetivo, experiência, rotina e dores), editável depois em "Meus dados"
 - **Treino e dieta gerados por IA** (Google Gemini) a partir da avaliação corporal e do perfil de treino. Só entram exercícios de um catálogo fechado, as metas de calorias e macros são conferidas por fórmula (Mifflin-St Jeor) e as porções do cardápio são recalculadas: *a IA propõe, a fórmula confere*
 - **Pedido de mudança** em texto livre ("minha academia não tem leg press"), com o que a IA aprende guardado no perfil
 - **Avaliação corporal** digitada ou lida do PDF da bioimpedância pela IA, sempre conferida pela pessoa antes de salvar; aviso quando há avaliação mais nova que a do plano
 - Gráficos de composição corporal (peso, gordura, massa magra, medidas)
 - **Fotos de progresso** em 9:16, com o local de onde foram tiradas (que fica só no aparelho), visualizador em tela cheia, exclusão e restauração da nuvem (Cloudflare R2)
 - Leitor de QR code dos aparelhos da academia e guia de execução dos exercícios
-- Busca de academias próximas pelo GPS (OpenStreetMap), com a última busca guardada
+- Busca de academias próximas pelo GPS (OpenStreetMap), com a última busca guardada e atalho para o Google Maps onde o mapa não tem dados
 - Relatório do ciclo de treino entre aluno, personal e coordenação (offline no aparelho, com Supabase e PDF)
 
 ## Estrutura do repositório
@@ -26,7 +27,7 @@ Monorepo com npm workspaces:
 | `packages/db` | Adapters do Supabase: repositórios, sincronização, chamadas às Edge Functions |
 | `packages/tokens` | Tokens do design system (cores, tipografia) |
 | `supabase/migrations` | Esquema remoto versionado (tabelas, RLS e funções) |
-| `supabase/functions` | Edge Functions em Deno: `generate-plan`, `extract-assessment`, `photo-storage` |
+| `supabase/functions` | Edge Functions em Deno: `generate-plan`, `extract-assessment`, `photo-storage` e `nearby-gyms` (Google Places, desligada) |
 | `docs` | Documentação de análise e projeto (requisitos, UML, arquitetura) e apresentações |
 
 ## Como rodar
@@ -60,10 +61,10 @@ Depois, abra [http://localhost:3000](http://localhost:3000).
 ## Testes
 
 ```bash
-cd packages/core && npm test      # 453: domínio e casos de uso
-cd packages/db   && npm test      #  67: adapters Supabase
-cd apps/mobile   && npm test      # 191: SQLite real, gateways, hooks, telas e E2E
-npm run test:functions            #  59: Edge Functions (Deno)
+cd packages/core && npm test      # 472: domínio e casos de uso
+cd packages/db   && npm test      #  72: adapters Supabase
+cd apps/mobile   && npm test      # 201: SQLite real, gateways, hooks, telas e E2E
+npm run test:functions            #  62: Edge Functions (Deno)
 ```
 
 `npm run test:coverage` (em `packages/core` e `apps/mobile`) exige no mínimo 80% de cobertura.

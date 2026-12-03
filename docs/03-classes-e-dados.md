@@ -323,7 +323,8 @@ classDiagram
 - `PhotoLocation` é estereotipado "só no aparelho": o mapper remoto não o envia, e `RestoreProgressPhotosUseCase` reconstrói a foto com `location: null`.
 - `Recorte` é o resultado de `recorteRetrato(largura, altura)`, o maior retângulo 9:16 centralizado. O `CameraGatewayExpo` o aplica antes de redimensionar para 1080×1920 (`FORMATO_FOTO_PROGRESSO`).
 - `CloudStorageFullError` é o 507 da `photo-storage` traduzido para o domínio. É ele que faz o sync de fotos parar de tentar na mesma rodada.
-- `Usuario` não é classe do domínio: é a identidade do Supabase Auth, presente como `userId` nas entidades. O domínio vê só a `Sessao` traduzida pelo `SupabaseAuthGateway` (`paraSessao`), com o papel lido do `app_metadata`, que só o servidor altera (sem papel, vale `aluno`).
+- `Usuario` não é classe do domínio: é a identidade do Supabase Auth, presente como `userId` nas entidades. O domínio vê só a `Sessao` traduzida pelo `SupabaseAuthGateway` (`paraSessao`), com o papel lido do `app_metadata`, que só o servidor altera (sem papel, vale `aluno`). O nome vem do `user_metadata`, que o próprio usuário altera pelo `AtualizarNomeUseCase` (2 a 60 caracteres, com ao menos uma letra); o caso de uso grava no provedor (`AuthGateway.updateName`) e depois na `Sessao` guardada no aparelho.
+- A `Sessao` do domínio e a do supabase-js são guardadas separadas. Uma sessão sem validade (`expiraEm: null`) é do provedor; ao abrir o app, o `RestaurarSessaoUseCase` pergunta ao `AuthGateway.sessionStatus` se o supabase-js ainda a tem (`active`, `missing` ou `unknown`) e só apaga a do aparelho no `missing`. A sessão do personal por código tem validade e não depende do provedor.
 
 ### 3.c Relatório do ciclo de treino
 
@@ -471,7 +472,7 @@ O `CicloAvaliacao` é o único lugar que conhece as invariantes do relatório. R
 | `CicloAvaliacao` | Sim: `ciclos_locais` (um JSON por ciclo e conta) | Sim: `ciclos`, `ciclo_itens` e `acompanhamentos`, só por funções | Cada item (treino, avaliação, assinatura) tem dono e sobe pela fila; `mesclarCiclo` junta o remoto com o pendente. Aprovar e devolver exigem rede. |
 | `NutritionPlan` | Cópia de leitura: `nutrition_plan_cache` (uma linha por pessoa, dieta em JSON) | Sim: `nutrition_plans` (a ativa mais recente vale) | Gerada no servidor; a cópia é sobrescrita a cada leitura online e usada quando não há rede. |
 | Pedido de geração | Não (o id da fila fica em memória) | Sim: `plan_generations` | Só o servidor escreve. É a fila (`queued`) e a base dos limites. |
-| `Gym` / `NearbyGym` | Última busca no **AsyncStorage** (`NearbyGymsSnapshot`) | Não (Overpass e Nominatim em tempo real) | A posição da busca não sai do aparelho (RNF04). |
+| `Gym` / `NearbyGym` | Última busca no **AsyncStorage** (`NearbyGymsSnapshot`) | Não (Overpass e Nominatim em tempo real) | A posição da busca não sai do aparelho (RNF04). Sem academia no raio, a tela oferece abrir a busca no Google Maps. |
 | `Sessao` | Sim: a sessão do Supabase cifrada (LargeSecureStore) e a `Sessao` do domínio no SecureStore, com uma chave por modo (real ou mock) | Sim: `auth.users` | Fonte da verdade: Supabase Auth. O cache local permite abrir o app offline. |
 | `CicloAvaliacao`, `Acompanhamento`, `TokenPersonal` | **Em memória** (`Map`), com dados de demonstração | **Não** | Fase "domínio e interface primeiro": regras e telas prontas, persistência pendente. A fila (`StatusSincronizacao`) já está modelada no agregado. |
 | Fila de sync (treino e fotos) | **Coluna** `sync_status` nas próprias tabelas | Não | Sem tabela `sync_queue` separada (desvio da skill): o registro é ao mesmo tempo o dado e o item da fila, então as duas coisas nunca divergem. |
